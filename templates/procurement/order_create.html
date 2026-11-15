@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}간편 발주 | 식수센스{% endblock %}
+{% block title %}간편 발주 | SNP{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -199,11 +199,11 @@
 
       check.checked = true;
       qtyInput.value = numericValue;
-      row.classList.add("sp-highlight-row"); // 🌟 부족분 매칭 행 스타일 식별자 주입
+      row.classList.add("sp-highlight-row"); //  부족분 매칭 행 스타일 식별자 주입
     });
   }
 
-  // 🌟 [신규 엔진] 부족분 품목(체크된 품목)을 최상단으로 재정렬하는 함수
+  //  [신규 엔진] 부족분 품목(체크된 품목)을 최상단으로 재정렬하는 함수
   function sortSelectedRowsToTop() {
     const tbody = document.getElementById("orderTableBody");
     if (!tbody) return;
@@ -266,13 +266,13 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     applyShortageMap();     // 1. 부족분 매칭 및 체크 활성화
-    sortSelectedRowsToTop(); // 2. 🌟 부족분 품목 전체 최상단 강제 배치
+    sortSelectedRowsToTop(); // 2.  부족분 품목 전체 최상단 강제 배치
     updateOrderTotals();     // 3. 합계 금액 갱신
   });
 </script>
 
 <style>
-  /* 🌟 가시성을 극대화하기 위해 자동 연동된 부족분 행에 은은한 하이라이팅 효과 부여 */
+  /*  가시성을 극대화하기 위해 자동 연동된 부족분 행에 은은한 하이라이팅 효과 부여 */
   .sp-highlight-row {
     background-color: #fff9db !important; /* 부드러운 노란색 계열 배경 */
     border-left: 4px solid #fcc419 !important;

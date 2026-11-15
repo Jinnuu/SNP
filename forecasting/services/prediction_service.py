@@ -1,12 +1,75 @@
 import numpy as np
 import pandas as pd
+from django.db import transaction
+from django.utils import timezone
 
-from forecasting.models import AttendancePrediction
+from forecasting.models import AttendancePrediction, PredictionRevision
 from .model_loader import load_prediction_artifact
 from .processor import DataProcessor
 
 
-def run_attendance_prediction(prediction_date, meal_type, menu_text=None):
+class PredictionConflict(ValueError):
+    """The reviewed result changed while inference was running."""
+
+
+def snapshot(prediction):
+    return {'predicted_count': prediction.predicted_count, 'model_name': prediction.model_name,
+            'input_features': prediction.input_features, 'revision': prediction.revision,
+            'updated_at': prediction.updated_at.isoformat() if prediction.updated_at else None}
+
+
+@transaction.atomic
+def store_prediction(prediction_date, meal_type, predicted_count, model_name, input_features,
+                     *, overwrite=False, expected_revision=None, actor=None):
+    from accounts.access_service import policy_lock
+    policy_lock()
+    prediction = AttendancePrediction.objects.select_for_update().filter(
+        prediction_date=prediction_date, meal_type=meal_type
+    ).order_by('-created_at', '-pk').first()
+    if prediction is not None and not overwrite:
+        return prediction
+    if overwrite and prediction is not None and prediction.revision != expected_revision:
+        raise PredictionConflict('다른 요청이 예측값을 변경했습니다. 최신 결과를 확인하고 다시 요청하세요.')
+    if overwrite and prediction is None and expected_revision is not None:
+        raise PredictionConflict('기존 예측을 찾을 수 없습니다. 조건을 다시 확인하세요.')
+    now = timezone.now()
+    features = dict(input_features, predicted_at=now.isoformat())
+    if prediction is None:
+        return AttendancePrediction.objects.create(prediction_date=prediction_date,
+            meal_type=meal_type, predicted_count=predicted_count, model_name=model_name,
+            input_features=features, updated_at=now)
+    before = snapshot(prediction)
+    prediction.predicted_count = predicted_count
+    prediction.model_name = model_name
+    prediction.input_features = features
+    prediction.updated_at = now
+    prediction.revision += 1
+    prediction.save(update_fields=['predicted_count', 'model_name', 'input_features', 'updated_at', 'revision'])
+    PredictionRevision.objects.create(prediction=prediction, revision=prediction.revision,
+        before=before, after=snapshot(prediction), actor=actor)
+    return prediction
+
+
+def rerun_attendance_prediction(prediction_date, meal_type, menu_text=None, *, expected_revision=None, actor=None):
+    previous = AttendancePrediction.objects.current().filter(prediction_date=prediction_date, meal_type=meal_type).first()
+    if previous is None:
+        if expected_revision is not None:
+            raise PredictionConflict('기존 예측이 변경됐습니다. 조건을 다시 확인하세요.')
+        return run_attendance_prediction(prediction_date, meal_type, menu_text)
+    if expected_revision is None:
+        expected_revision = previous.revision
+    if previous.revision != expected_revision:
+        raise PredictionConflict('다른 요청이 예측값을 변경했습니다. 최신 결과를 확인하세요.')
+    return run_attendance_prediction(prediction_date, meal_type, menu_text,
+        _overwrite=True, _expected_revision=expected_revision, actor=actor)
+
+
+def run_attendance_prediction(prediction_date, meal_type, menu_text=None, *,
+                              _overwrite=False, _expected_revision=None, actor=None):
+    if not _overwrite:
+        previous = AttendancePrediction.objects.current().filter(prediction_date=prediction_date, meal_type=meal_type).first()
+        if previous is not None:
+            return previous
     artifact, model_file_name = load_prediction_artifact(meal_type)
 
     
@@ -67,11 +130,12 @@ def run_attendance_prediction(prediction_date, meal_type, menu_text=None):
     if menu_col in target_row.columns:
         menu_text_used = str(target_row.iloc[0][menu_col])
 
-    prediction = AttendancePrediction.objects.create(
+    prediction = store_prediction(
         prediction_date=prediction_date,
         meal_type=meal_type,
         predicted_count=predicted_count,
         model_name=model_file_name,
+        overwrite=_overwrite, expected_revision=_expected_revision, actor=actor,
         input_features={
             "feature_columns": X_input.columns.tolist(),
             "feature_values": X_input.iloc[0].to_dict(),

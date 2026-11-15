@@ -23,7 +23,7 @@ function setupGuide(guide:HTMLElement){
   const text=guide.querySelector<HTMLElement>('[data-guide-progress-text]');if(text)text.textContent=`읽은 단계 ${state.completed.length} / 6 (${percentage(state)}%)`;
   const previous=guide.querySelector<HTMLButtonElement>('[data-guide-prev]');if(previous)previous.disabled=preview||selected===1;
   const next=guide.querySelector<HTMLButtonElement>('[data-guide-next]');if(next)next.disabled=preview||selected===6;
-  const read=guide.querySelector<HTMLButtonElement>('[data-guide-read]');if(read){read.setAttribute('aria-pressed',String(state.completed.includes(selected)));read.textContent=state.completed.includes(selected)?'이해했어요 ✓':'이해했어요';}
+  const read=guide.querySelector<HTMLButtonElement>('[data-guide-read]');if(read){read.setAttribute('aria-pressed',String(state.completed.includes(selected)));read.textContent=state.completed.includes(selected)?'이해했어요 (확인 완료)':'이해했어요';}
   if(status)status.textContent=storageOK?(state.completed.length===6?'6단계를 모두 읽었어요. 실제 업무는 각 화면에서 확인하고 저장하세요.':`${selected}단계예요. 읽었다면 이해했어요를 눌러 주세요.`):'브라우저 저장을 사용할 수 없어 현재 화면에서만 진행합니다. 업무 메뉴는 정상 이용할 수 있습니다.';
   if(focus)steps[selected-1]?.querySelector<HTMLElement>('h2')?.focus();
  }

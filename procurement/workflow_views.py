@@ -61,7 +61,7 @@ def headcounts(request):
     plans=DietPlan.objects.all().order_by('-target_date','meal_type')[:90]
     for plan in plans:
         key={'조식':'breakfast','중식':'lunch','석식':'dinner'}.get(plan.meal_type)
-        prediction=AttendancePrediction.objects.filter(prediction_date=plan.target_date,meal_type=key).first()
+        prediction=AttendancePrediction.objects.current().filter(prediction_date=plan.target_date,meal_type=key).first()
         rows.append({'plan':plan,'prediction':prediction})
     return render(request,'workflow/headcounts.html',{'form':headcount,'rows':rows})
 

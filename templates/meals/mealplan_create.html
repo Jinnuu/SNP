@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}식단 등록 | 식수센스{% endblock %}
+{% block title %}식단 등록 | SNP{% endblock %}
 
 {% block content %}
 <style>
@@ -80,7 +80,7 @@
                             <div class="p-3 border rounded-3 bg-white h-100 d-flex flex-column justify-content-between">
                                 <div>
                                     <label class="form-label fw-semibold text-primary d-flex align-items-center gap-1 mb-2">
-                                        🌅 아침 메뉴
+                                         아침 메뉴
                                     </label>
                                     <div class="sp-meal-badge-list p-2 bg-light rounded border mb-3 d-flex flex-wrap gap-2 align-content-start" id="breakfast-badge-list" style="min-height:140px;">
                                         {% for m in existing_meals.breakfast %}
@@ -109,7 +109,7 @@
                             <div class="p-3 border rounded-3 bg-white h-100 d-flex flex-column justify-content-between">
                                 <div>
                                     <label class="form-label fw-semibold text-warning d-flex align-items-center gap-1 mb-2">
-                                        ☀️ 점심 메뉴
+                                         점심 메뉴
                                     </label>
                                     <div class="sp-meal-badge-list p-2 bg-light rounded border mb-3 d-flex flex-wrap gap-2 align-content-start" id="lunch-badge-list" style="min-height:140px;">
                                         {% for m in existing_meals.lunch %}
@@ -138,7 +138,7 @@
                             <div class="p-3 border rounded-3 bg-white h-100 d-flex flex-column justify-content-between">
                                 <div>
                                     <label class="form-label fw-semibold d-flex align-items-center gap-1 mb-2" style="color:#4c6ef5;">
-                                        🌙 저녁 메뉴
+                                         저녁 메뉴
                                     </label>
                                     <div class="sp-meal-badge-list p-2 bg-light rounded border mb-3 d-flex flex-wrap gap-2 align-content-start" id="dinner-badge-list" style="min-height:140px;">
                                         {% for m in existing_meals.dinner %}

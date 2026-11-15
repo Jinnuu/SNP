@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}예측 결과 목록 | 식수센스{% endblock %}
+{% block title %}예측 결과 목록 | SNP{% endblock %}
 
 {% block content %}
 <section class="sp-page-title">
@@ -10,7 +10,7 @@
 
 <section class="sp-action-row">
   <a href="{% url 'forecasting:prediction_calendar' %}" class="sp-btn">예측 캘린더</a>
-  <a href="{% url 'forecasting:prediction_create' %}" class="sp-btn sp-btn-primary">새 예측 실행</a>
+  {% if 'forecast.write' in snp_caps %}<a href="{% url 'forecasting:prediction_create' %}" class="sp-btn sp-btn-primary">예측 실행</a>{% endif %}
 </section>
 
 <section class="sp-filter-panel">
@@ -60,6 +60,7 @@
             <th>끼니</th>
             <th>예측 인원</th>
             <th>모델명</th>
+            <th>마지막 예측 시각</th>
             <th>작업</th>
           </tr>
         </thead>
@@ -71,8 +72,10 @@
               <td>{{ prediction.get_meal_type_display }}</td>
               <td class="fw-bold">{{ prediction.predicted_count }}명</td>
               <td>{{ prediction.model_name }}</td>
+              <td>{{ prediction.predicted_at|date:"Y-m-d H:i:s" }}</td>
               <td>
-                <a class="sp-text-link" href="{% url 'forecasting:ingredient_requirement' %}?date={{ prediction.prediction_date|date:'Y-m-d' }}">
+                {% if 'forecast.write' in snp_caps %}<a class="sp-text-link" href="{% url 'forecasting:prediction_create' %}?date={{ prediction.prediction_date|date:'Y-m-d' }}&amp;meal_type={{ prediction.meal_type }}">재예측</a> · {% endif %}
+                <a class="sp-text-link" href="{% url 'forecasting:prediction_result' prediction.pk %}">결과·변경 이력</a> · <a class="sp-text-link" href="{% url 'forecasting:ingredient_requirement' %}?date={{ prediction.prediction_date|date:'Y-m-d' }}">
                   식재료 산출
                 </a>
               </td>

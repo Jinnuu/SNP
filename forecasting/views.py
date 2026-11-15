@@ -8,6 +8,9 @@ from datetime import date
 from urllib.parse import urlencode
 
 from django.contrib import messages
+from django.core import signing
+from django.conf import settings
+from pathlib import Path
 from django.db.models import Case, IntegerField, Value, When
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -18,7 +21,7 @@ from openpyxl.styles import Alignment, Border, Font, Side, PatternFill
 from .forms import AttendancePredictionForm, PredictionFilterForm
 from .models import AttendancePrediction
 from .services.ingredient_calc import get_all_day_requirements
-from .services.prediction_service import run_attendance_prediction
+from .services.prediction_service import run_attendance_prediction, rerun_attendance_prediction, PredictionConflict
 from meals.models import DietPlan
 from meals.models import DietPlan, DietMenu, Menu, Recipe
 
@@ -34,68 +37,79 @@ def forecasting_home(request):
 
 
 def prediction_create_view(request):
-    if request.method == "POST":
-        form = AttendancePredictionForm(request.POST)
-
-        if form.is_valid():
-            prediction_date = form.cleaned_data["prediction_date"]
-            meal_types = [
-                AttendancePrediction.MealType.BREAKFAST,
-                AttendancePrediction.MealType.LUNCH,
-                AttendancePrediction.MealType.DINNER,
-            ]
-
-            if AttendancePrediction.objects.filter(prediction_date=prediction_date, meal_type__in=meal_types).values('meal_type').distinct().count() == len(meal_types):
-                messages.info(request, '해당 날짜의 조·중·석식 예측이 이미 있습니다.')
-                return redirect(reverse('forecasting:prediction_list') + '?' + urlencode({'target_date': prediction_date}))
-
-            success_count = 0
-            failed_meals = []
-
-            for meal_type in meal_types:
-                if AttendancePrediction.objects.filter(prediction_date=prediction_date, meal_type=meal_type).exists():
-                    continue
-                try:
-                    run_attendance_prediction(
-                        prediction_date=prediction_date,
-                        meal_type=meal_type,
-                        menu_text=None,
-                    )
-                    success_count += 1
-                except Exception as e:
-                    traceback.print_exc()
-                    failed_meals.append(f"{meal_type}({e})")
-
-            if success_count:
-                messages.success(
-                    request,
-                    f"{prediction_date} 기준 예측 {success_count}건이 생성되었습니다.",
-                )
-
-                if failed_meals:
-                    messages.warning(
-                        request,
-                        "일부 끼니 예측에 실패했습니다: " + ", ".join(failed_meals),
-                    )
-
-                url = reverse("forecasting:prediction_list")
-                query_string = urlencode({"target_date": prediction_date})
-                return redirect(f"{url}?{query_string}")
-
-            messages.error(request, "예측 실행에 실패했습니다. 로그를 확인해주세요.")
-
-            if failed_meals:
-                messages.warning(request, "실패한 끼니: " + ", ".join(failed_meals))
-    else:
-        initial = {}
-        selected_date = request.GET.get("date")
-
-        if selected_date:
-            initial["prediction_date"] = selected_date
-
-        form = AttendancePredictionForm(initial=initial)
-
-    return render(request, "forecasting/predict_form.html", {"form": form})
+    initial = {'prediction_date': request.GET.get('date'), 'meal_type': request.GET.get('meal_type', '')}
+    form = AttendancePredictionForm(request.POST if request.method == 'POST' else None,
+                                    initial={k: v for k, v in initial.items() if v})
+    context = {'form': form}
+    if request.method != 'POST' or not form.is_valid():
+        return render(request, 'forecasting/predict_form.html', context)
+    day = form.cleaned_data['prediction_date']
+    selected = form.cleaned_data['meal_type']
+    meals = [selected] if selected else list(MEAL_LABELS)
+    existing = {p.meal_type: p for p in AttendancePrediction.objects.current().filter(prediction_date=day, meal_type__in=meals)}
+    versions = {m: {'pk': existing[m].pk, 'revision': existing[m].revision} if m in existing else None for m in meals}
+    payload = {'user': request.user.pk, 'date': str(day), 'meals': meals, 'versions': versions}
+    action = request.POST.get('action', 'predict')
+    if action == 'review':
+        # Describe the current pipeline honestly: CSV history fallback, not the DB meal plan.
+        from .services.model_loader import MODEL_FILE_MAP
+        source = Path(settings.BASE_DIR) / 'data' / 'new_data.csv'
+        menus = {}
+        try:
+            import pandas as pd
+            rows = pd.read_csv(source)
+            rows['date'] = pd.to_datetime(rows['date'], errors='coerce')
+            rows = rows.dropna(subset=['date']).sort_values('date').drop_duplicates(subset=['date'], keep='last')
+            for m in meals:
+                values = rows[m + '_menu'].dropna().astype(str)
+                menus[m] = values.iloc[-1] if not values.empty else '메뉴 입력 없음'
+        except (OSError, UnicodeError, ValueError, KeyError):
+            menus = {m: '입력 이력 파일 확인 불가 — 실행에 실패할 수 있습니다.' for m in meals}
+        context.update(review=True, has_existing=bool(existing),
+            confirmation=signing.dumps(payload, salt='forecast.reprediction'),
+            review_rows=[{'label': MEAL_LABELS[m], 'previous': existing.get(m),
+                          'model': MODEL_FILE_MAP[m], 'menu': menus[m]} for m in meals])
+        return render(request, 'forecasting/predict_form.html', context)
+    if action not in ('predict', 'repredict'):
+        form.add_error(None, '올바른 실행 작업을 선택하세요.')
+        return render(request, 'forecasting/predict_form.html', context, status=400)
+    if action == 'repredict':
+        try:
+            reviewed = signing.loads(request.POST.get('confirmation', ''), salt='forecast.reprediction', max_age=900)
+            if reviewed != payload or request.POST.get('confirm_overwrite') != 'yes':
+                raise PredictionConflict('예측 조건 또는 기존 결과가 변경됐습니다. 조건을 다시 확인하세요.')
+        except (signing.BadSignature, PredictionConflict):
+            form.add_error(None, '확인 정보가 만료됐거나 결과가 변경됐습니다. 조건을 다시 확인하세요.')
+            return render(request, 'forecasting/predict_form.html', context, status=409)
+    success, skipped, failed = 0, 0, []
+    for meal in meals:
+        old = existing.get(meal)
+        if old is not None and action != 'repredict':
+            skipped += 1
+            continue
+        try:
+            if old is not None:
+                result = rerun_attendance_prediction(day, meal, menu_text=None,
+                    expected_revision=old.revision, actor=request.user)
+                messages.success(request, f'{MEAL_LABELS[meal]}: 기존 {old.predicted_count}명 → 새 예측 {result.predicted_count}명으로 갱신했습니다.')
+            else:
+                run_attendance_prediction(prediction_date=day, meal_type=meal, menu_text=None)
+            success += 1
+        except PredictionConflict as exc:
+            failed.append(MEAL_LABELS[meal])
+            messages.warning(request, str(exc))
+        except Exception:
+            traceback.print_exc()
+            failed.append(MEAL_LABELS[meal])
+    if success:
+        messages.success(request, f'{day} 예측 {success}건을 저장했습니다.')
+    if skipped:
+        messages.info(request, f'기존 예측 {skipped}건은 유지했습니다. 덮어쓰려면 조건 확인 후 재예측을 선택하세요.')
+    if failed:
+        messages.error(request, '예측 실패: ' + ', '.join(failed) + '. 해당 끼니의 기존 결과는 유지했습니다.')
+    if failed and not success and not skipped:
+        return render(request, 'forecasting/predict_form.html', context)
+    return redirect(reverse('forecasting:prediction_list') + '?' + urlencode({'target_date': day}))
 
 
 @validate_month_query
@@ -108,7 +122,7 @@ def prediction_calendar_view(request):
     month_days = cal.monthdatescalendar(selected_year, selected_month)
 
     # 해당 월의 모든 예측 데이터 조회
-    predictions = AttendancePrediction.objects.filter(
+    predictions = AttendancePrediction.objects.current().filter(
         prediction_date__year=selected_year,
         prediction_date__month=selected_month,
     )
@@ -156,7 +170,7 @@ def prediction_result_view(request, prediction_id):
 def prediction_list_view(request):
     form = PredictionFilterForm(request.GET or None)
 
-    predictions = AttendancePrediction.objects.annotate(
+    predictions = AttendancePrediction.objects.current().annotate(
         meal_order=Case(
             When(meal_type=AttendancePrediction.MealType.BREAKFAST, then=Value(1)),
             When(meal_type=AttendancePrediction.MealType.LUNCH, then=Value(2)),

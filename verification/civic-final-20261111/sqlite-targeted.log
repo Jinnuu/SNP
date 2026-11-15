@@ -1,0 +1,251 @@
+System check identified no issues (0 silenced).
+No changes detected
+Found 53 test(s).
+Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+Operations to perform:
+  Synchronize unmigrated apps: humanize, messages, staticfiles
+  Apply all migrations: accounts, admin, auth, contenttypes, forecasting, inventory, meals, procurement, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0001_initial... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying accounts.0001_initial... OK
+  Applying accounts.0002_accesspolicy_user_access_revision_user_account_state_and_more... OK
+  Applying accounts.0003_initialize_access_roles... OK
+  Applying accounts.0004_adminrolerequest_announcement... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying inventory.0001_initial... OK
+  Applying meals.0001_initial... OK
+  Applying forecasting.0001_initial... OK
+  Applying forecasting.0002_attendanceprediction... OK
+  Applying forecasting.0003_attendanceprediction_revision_and_more... OK
+  Applying inventory.0002_ingredient_category_ingredient_total_amount_and_more... OK
+  Applying inventory.0003_ingredient_spec... OK
+  Applying inventory.0004_ingredient_current_stock_inventorylog_description_and_more... OK
+  Applying inventory.0005_remove_ingredient_current_stock... OK
+  Applying inventory.0006_ingredient_description... OK
+  Applying inventory.0007_alter_inventorylog_transaction_date... OK
+  Applying inventory.0008_ingredientcategory_supplyspecification... OK
+  Applying inventory.0009_alter_inventorylog_quantity... OK
+  Applying inventory.0010_stocklot_stockallocation... OK
+  Applying inventory.0011_supplyspecification_order_increment... OK
+  Applying meals.0002_menu_category_alter_dietplan_meal_type_and_more... OK
+  Applying meals.0003_dietplan_headcount_dietplan_is_served... OK
+  Applying meals.0004_dietplan_final_headcount_and_more... OK
+  Applying meals.0005_cookinginstruction... OK
+  Applying meals.0006_cookinginstruction_line_notes... OK
+  Applying procurement.0001_initial... OK
+  Applying procurement.0002_alter_purchaseorder_status... OK
+  Applying procurement.0003_remove_orderitem_unique_order_ingredient_and_more... OK
+  Applying procurement.0004_remove_orderitem_unique_order_ingredient_date_and_more... OK
+  Applying procurement.0005_alter_purchaseorder_status... OK
+  Applying procurement.0006_orderitem_order_unit_orderitem_package_quantity_and_more... OK
+  Applying procurement.0007_alter_goodsinspection_accepted_qty_and_more... OK
+  Applying procurement.0008_procurementplanline_order_increment_and_more... OK
+  Applying procurement.0005_supplier... OK
+  Applying procurement.0009_merge_supplier_workflow... OK
+  Applying procurement.0010_supplierdeliveryline_supplierfulfillment_and_more... OK
+  Applying procurement.0011_initialize_portal_roles... OK
+  Applying procurement.0012_suppliermembership_registered_via_portal... OK
+  Applying procurement.0013_repeated_deliveries... OK
+  Applying sessions.0001_initial... OK
+System check identified no issues (0 silenced).
+test_admin_keeps_its_own_permissioned_civic_structure (integration_tests.test_ui_modes.CivicShell.test_admin_keeps_its_own_permissioned_civic_structure) ... ok
+test_business_templates_do_not_contain_decorative_emoji (integration_tests.test_ui_modes.CivicShell.test_business_templates_do_not_contain_decorative_emoji) ... ok
+test_civic_is_fixed_on_all_representative_screens (integration_tests.test_ui_modes.CivicShell.test_civic_is_fixed_on_all_representative_screens) ... ok
+test_compare_view_respects_existing_business_auth_policy (integration_tests.test_ui_modes.CivicShell.test_compare_view_respects_existing_business_auth_policy) ... ok
+test_existing_operational_navigation_and_csrf_remain (integration_tests.test_ui_modes.CivicShell.test_existing_operational_navigation_and_csrf_remain) ... ok
+test_login_and_signup_use_civic_without_mode_controls (integration_tests.test_ui_modes.CivicShell.test_login_and_signup_use_civic_without_mode_controls) ... ok
+test_preview_flag_does_not_relax_unlisted_routes (integration_tests.test_ui_modes.CivicShell.test_preview_flag_does_not_relax_unlisted_routes) ... ok
+test_preview_flag_never_bypasses_authentication_or_supplier_policy (integration_tests.test_ui_modes.CivicShell.test_preview_flag_never_bypasses_authentication_or_supplier_policy) ... ok
+test_retired_compare_bookmark_redirects_to_dashboard (integration_tests.test_ui_modes.CivicShell.test_retired_compare_bookmark_redirects_to_dashboard) ... ok
+test_retired_preview_flag_never_relaxes_frame_protection (integration_tests.test_ui_modes.CivicShell.test_retired_preview_flag_never_relaxes_frame_protection) ... ok
+test_shell_has_skip_link_search_and_local_dependencies (integration_tests.test_ui_modes.CivicShell.test_shell_has_skip_link_search_and_local_dependencies) ... ok
+test_visible_brand_uses_snp_only (integration_tests.test_ui_modes.CivicShell.test_visible_brand_uses_snp_only) ... ok
+test_active_login_logout_and_safe_next (integration_tests.test_account_recovery.AccountRecoveryContracts.test_active_login_logout_and_safe_next) ... ok
+test_bad_password_does_not_reveal_approval (integration_tests.test_account_recovery.AccountRecoveryContracts.test_bad_password_does_not_reveal_approval) ... ok
+test_correct_inactive_password_explains_approval_without_altering_user (integration_tests.test_account_recovery.AccountRecoveryContracts.test_correct_inactive_password_explains_approval_without_altering_user) ... ok
+test_csrf_enforced_on_requests_and_identity_confirmation (integration_tests.test_account_recovery.AccountRecoveryContracts.test_csrf_enforced_on_requests_and_identity_confirmation) ... ok
+test_email_change_invalidates_reset_and_identity_proof (integration_tests.test_account_recovery.AccountRecoveryContracts.test_email_change_invalidates_reset_and_identity_proof) ... ok
+test_identity_token_expiry_tampering_and_atomic_single_use (integration_tests.test_account_recovery.AccountRecoveryContracts.test_identity_token_expiry_tampering_and_atomic_single_use) ... ok
+test_inactive_unusable_unknown_email_never_receive_reset (integration_tests.test_account_recovery.AccountRecoveryContracts.test_inactive_unusable_unknown_email_never_receive_reset) ... ok
+test_password_email_default_token_and_new_password_invalidate_sessions (integration_tests.test_account_recovery.AccountRecoveryContracts.test_password_email_default_token_and_new_password_invalidate_sessions) ... ok
+test_rate_limits_shared_across_endpoints_and_unknown_addresses (integration_tests.test_account_recovery.AccountRecoveryContracts.test_rate_limits_shared_across_endpoints_and_unknown_addresses) ... ok
+test_recovery_pages_use_fixed_civic_and_private_headers (integration_tests.test_account_recovery.AccountRecoveryContracts.test_recovery_pages_use_fixed_civic_and_private_headers) ... ok
+test_registered_and_unknown_email_have_same_response_and_queue_path (integration_tests.test_account_recovery.AccountRecoveryContracts.test_registered_and_unknown_email_have_same_response_and_queue_path) ... ok
+test_reset_token_expiry_invalid_token_and_weak_password (integration_tests.test_account_recovery.AccountRecoveryContracts.test_reset_token_expiry_invalid_token_and_weak_password) ... ok
+test_send_failure_logged_without_email_or_token (integration_tests.test_account_recovery.AccountRecoveryContracts.test_send_failure_logged_without_email_or_token) ... ok
+test_shared_email_lists_all_usernames_but_reset_excludes_inactive (integration_tests.test_account_recovery.AccountRecoveryContracts.test_shared_email_lists_all_usernames_but_reset_excludes_inactive) ... ok
+test_signup_requires_email_and_preserves_admin_approval (integration_tests.test_account_recovery.AccountRecoveryContracts.test_signup_requires_email_and_preserves_admin_approval) ... ok
+test_unconfigured_email_and_store_outage_are_not_success (integration_tests.test_account_recovery.AccountRecoveryContracts.test_unconfigured_email_and_store_outage_are_not_success) ... Recovery queue unavailable.
+ok
+test_username_email_receipt_requires_proof_before_display (integration_tests.test_account_recovery.AccountRecoveryContracts.test_username_email_receipt_requires_proof_before_display) ... ok
+test_confirmation_required_invalid_expired_and_changed_conditions_rejected (integration_tests.test_reprediction.RepredictionTests.test_confirmation_required_invalid_expired_and_changed_conditions_rejected) ... ok
+test_confirmed_single_meal_calls_rerun_and_shows_comparison (integration_tests.test_reprediction.RepredictionTests.test_confirmed_single_meal_calls_rerun_and_shows_comparison) ... ok
+test_explicit_service_repredicts_preserves_pk_and_records_full_history (integration_tests.test_reprediction.RepredictionTests.test_explicit_service_repredicts_preserves_pk_and_records_full_history) ... === ARTIFACT CHECK ===
+artifact keys: ['model', 'feature_columns']
+artifact target: None
+artifact feature_columns length: 1
+======================
+=== FEATURE CHECK ===
+meal_type: breakfast
+X_input columns: ['feature_a']
+artifact feature_columns: ['feature_a']
+X_input shape: (1, 1)
+=====================
+ok
+test_failed_model_keeps_old_value_and_history (integration_tests.test_reprediction.RepredictionTests.test_failed_model_keeps_old_value_and_history) ... ok
+test_failed_view_keeps_data_and_displays_safe_error (integration_tests.test_reprediction.RepredictionTests.test_failed_view_keeps_data_and_displays_safe_error) ... Traceback (most recent call last):
+  File "/workspace/forecasting/views.py", line 92, in prediction_create_view
+    result = rerun_attendance_prediction(day, meal, menu_text=None,
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1198, in _execute_mock_call
+    raise effect
+RuntimeError: private backend text
+ok
+test_history_failure_rolls_back_value (integration_tests.test_reprediction.RepredictionTests.test_history_failure_rolls_back_value) ... ok
+test_history_is_readable_in_result (integration_tests.test_reprediction.RepredictionTests.test_history_is_readable_in_result) ... === ARTIFACT CHECK ===
+artifact keys: ['model', 'feature_columns']
+artifact target: None
+artifact feature_columns length: 1
+======================
+=== FEATURE CHECK ===
+meal_type: breakfast
+X_input columns: ['feature_a']
+artifact feature_columns: ['feature_a']
+X_input shape: (1, 1)
+=====================
+ok
+test_initial_path_never_overwrites_or_infers_existing (integration_tests.test_reprediction.RepredictionTests.test_initial_path_never_overwrites_or_infers_existing) ... ok
+test_initial_prediction_runs_real_pipeline_boundary (integration_tests.test_reprediction.RepredictionTests.test_initial_prediction_runs_real_pipeline_boundary) ... === ARTIFACT CHECK ===
+artifact keys: ['model', 'feature_columns']
+artifact target: None
+artifact feature_columns length: 1
+======================
+=== FEATURE CHECK ===
+meal_type: breakfast
+X_input columns: ['feature_a']
+artifact feature_columns: ['feature_a']
+X_input shape: (1, 1)
+=====================
+ok
+test_invalid_inputs_and_get_have_no_side_effect (integration_tests.test_reprediction.RepredictionTests.test_invalid_inputs_and_get_have_no_side_effect) ... ok
+test_latest_duplicate_only_and_legacy_history_preserved (integration_tests.test_reprediction.RepredictionTests.test_latest_duplicate_only_and_legacy_history_preserved) ... === ARTIFACT CHECK ===
+artifact keys: ['model', 'feature_columns']
+artifact target: None
+artifact feature_columns length: 1
+======================
+=== FEATURE CHECK ===
+meal_type: breakfast
+X_input columns: ['feature_a']
+artifact feature_columns: ['feature_a']
+X_input shape: (1, 1)
+=====================
+ok
+test_legacy_first_post_skips_existing_only (integration_tests.test_reprediction.RepredictionTests.test_legacy_first_post_skips_existing_only) ... ok
+test_manual_final_actual_and_order_inventory_untouched (integration_tests.test_reprediction.RepredictionTests.test_manual_final_actual_and_order_inventory_untouched) ... === ARTIFACT CHECK ===
+artifact keys: ['model', 'feature_columns']
+artifact target: None
+artifact feature_columns length: 1
+======================
+=== FEATURE CHECK ===
+meal_type: breakfast
+X_input columns: ['feature_a']
+artifact feature_columns: ['feature_a']
+X_input shape: (1, 1)
+=====================
+ok
+test_repeat_preserves_all_previous_revisions_without_duplicate_predictions (integration_tests.test_reprediction.RepredictionTests.test_repeat_preserves_all_previous_revisions_without_duplicate_predictions) ... === ARTIFACT CHECK ===
+artifact keys: ['model', 'feature_columns']
+artifact target: None
+artifact feature_columns length: 1
+======================
+=== FEATURE CHECK ===
+meal_type: breakfast
+X_input columns: ['feature_a']
+artifact feature_columns: ['feature_a']
+X_input shape: (1, 1)
+=====================
+=== ARTIFACT CHECK ===
+artifact keys: ['model', 'feature_columns']
+artifact target: None
+artifact feature_columns length: 1
+======================
+=== FEATURE CHECK ===
+meal_type: breakfast
+X_input columns: ['feature_a']
+artifact feature_columns: ['feature_a']
+X_input shape: (1, 1)
+=====================
+ok
+test_review_does_not_infer_and_shows_previous_and_source (integration_tests.test_reprediction.RepredictionTests.test_review_does_not_infer_and_shows_previous_and_source) ... ok
+test_service_missing_result_uses_initial_flow (integration_tests.test_reprediction.RepredictionTests.test_service_missing_result_uses_initial_flow) ... === ARTIFACT CHECK ===
+artifact keys: ['model', 'feature_columns']
+artifact target: None
+artifact feature_columns length: 1
+======================
+=== FEATURE CHECK ===
+meal_type: breakfast
+X_input columns: ['feature_a']
+artifact feature_columns: ['feature_a']
+X_input shape: (1, 1)
+=====================
+ok
+test_stale_revision_cannot_overwrite (integration_tests.test_reprediction.RepredictionTests.test_stale_revision_cannot_overwrite) ... === ARTIFACT CHECK ===
+artifact keys: ['model', 'feature_columns']
+artifact target: None
+artifact feature_columns length: 1
+======================
+=== FEATURE CHECK ===
+meal_type: breakfast
+X_input columns: ['feature_a']
+artifact feature_columns: ['feature_a']
+X_input shape: (1, 1)
+=====================
+ok
+test_token_bound_to_user (integration_tests.test_reprediction.RepredictionTests.test_token_bound_to_user) ... ok
+test_token_replay_and_concurrent_changed_record_rejected (integration_tests.test_reprediction.RepredictionTests.test_token_replay_and_concurrent_changed_record_rejected) ... === ARTIFACT CHECK ===
+artifact keys: ['model', 'feature_columns']
+artifact target: None
+artifact feature_columns length: 1
+======================
+=== FEATURE CHECK ===
+meal_type: breakfast
+X_input columns: ['feature_a']
+artifact feature_columns: ['feature_a']
+X_input shape: (1, 1)
+=====================
+ok
+test_viewer_and_csrf_cannot_run (integration_tests.test_reprediction.RepredictionTests.test_viewer_and_csrf_cannot_run) ... ok
+test_concurrent_first_prediction_one_row (integration_tests.test_reprediction.ConcurrentRepredictionTests.test_concurrent_first_prediction_one_row) ... skipped "Database doesn't support feature(s): has_select_for_update"
+test_concurrent_reprediction_one_winner_one_conflict (integration_tests.test_reprediction.ConcurrentRepredictionTests.test_concurrent_reprediction_one_winner_one_conflict) ... skipped "Database doesn't support feature(s): has_select_for_update"
+test_upgrade_and_unused_rollback_preserve_legacy_prediction (integration_tests.test_reprediction.PredictionMigrationTests.test_upgrade_and_unused_rollback_preserve_legacy_prediction) ... ok
+test_used_history_blocks_destructive_rollback (integration_tests.test_reprediction.PredictionMigrationTests.test_used_history_blocks_destructive_rollback) ... ok
+
+----------------------------------------------------------------------
+Ran 53 tests in 6.405s
+
+OK (skipped=2)
+Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...

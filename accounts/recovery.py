@@ -97,13 +97,13 @@ def deliver_job(job):
             return 'no_eligible_account'
         token = username_token(email)
         context['url'] = recovery_url('/accounts'+reverse('username_confirm',urlconf='accounts.urls',args=[token]))
-        template, subject = 'accounts/email/username.txt', '식수센스 아이디 확인 안내'
+        template, subject = 'accounts/email/username.txt', 'SNP 아이디 확인 안내'
     elif job['kind'] == 'password':
         users = list(PasswordResetForm().get_users(email))
         if not users:
             return 'no_eligible_account'
         context['links'] = [{'username':u.username,'url':recovery_url('/accounts'+reverse('password_reset_confirm',urlconf='accounts.urls',kwargs={'uidb64':urlsafe_base64_encode(force_bytes(u.pk)),'token':default_token_generator.make_token(u)}))} for u in users]
-        template, subject = 'accounts/email/password.txt', '식수센스 비밀번호 재설정 안내'
+        template, subject = 'accounts/email/password.txt', 'SNP 비밀번호 재설정 안내'
     else:
         return 'invalid_job'
     try:

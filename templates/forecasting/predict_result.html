@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}예측 결과 | 식수센스{% endblock %}
+{% block title %}예측 결과 | SNP{% endblock %}
 
 {% block content %}
 <div class="p-4 bg-light rounded-3 border mb-4">
@@ -8,7 +8,7 @@
     <p class="mb-0">입력한 날짜와 끼니 기준으로 예측된 식수입니다.</p>
 </div>
 
-<div class="card shadow-sm mb-4">
+<div class="card mb-4">
     <div class="card-body">
         <div class="row g-3">
             <div class="col-md-3">
@@ -31,7 +31,7 @@
     </div>
 </div>
 
-<div class="card shadow-sm mb-4">
+<div class="card mb-4">
     <div class="card-body">
         <h2 class="h5 mb-3">입력 feature</h2>
         <pre class="mb-0">{{ prediction.input_features }}</pre>
@@ -41,10 +41,11 @@
 <div class="d-flex gap-2 mt-4">
     <a href="{% url 'forecasting:ingredient_requirement' %}?date={{ prediction.prediction_date|date:'Y-m-d' }}&meal_type={{ prediction.meal_type }}" 
        class="btn btn-primary">
-        🥗 이 결과로 식재료 산출하기
+         이 결과로 식재료 산출하기
     </a>
     
-    <a href="{% url 'forecasting:prediction_create' %}" class="btn btn-dark">다시 예측하기</a>
+    {% if 'forecast.write' in snp_caps %}<a href="{% url 'forecasting:prediction_create' %}?date={{ prediction.prediction_date|date:'Y-m-d' }}&amp;meal_type={{ prediction.meal_type }}" class="btn btn-dark">재예측</a>{% endif %}
     <a href="{% url 'forecasting:prediction_list' %}" class="btn btn-outline-secondary">결과 목록 보기</a>
 </div>
+<section class="sp-panel"><h2>예측 변경 이력</h2><p>현재 갱신 시각: {{ prediction.updated_at|default:prediction.created_at }}</p><table class="table"><thead><tr><th>회차</th><th>변경 시각</th><th>이전 → 이후</th><th>모델</th><th>처리자</th></tr></thead><tbody>{% for change in prediction.revisions.all %}<tr><td>{{ change.revision }}</td><td>{{ change.created_at }}</td><td>{{ change.before.predicted_count }}명 → {{ change.after.predicted_count }}명</td><td>{{ change.before.model_name }} → {{ change.after.model_name }}</td><td>{{ change.actor.username|default:'시스템' }}</td></tr>{% empty %}<tr><td colspan="5">재예측 변경 이력이 없습니다.</td></tr>{% endfor %}</tbody></table></section>
 {% endblock %}

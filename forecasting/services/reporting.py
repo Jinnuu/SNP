@@ -7,7 +7,7 @@ MEALS = {'breakfast': '조식', 'lunch': '중식', 'dinner': '석식'}
 
 def weekly_rows(monday, sunday):
     predictions = {}
-    for prediction in AttendancePrediction.objects.filter(
+    for prediction in AttendancePrediction.objects.current().filter(
         prediction_date__range=(monday, sunday)
     ).order_by('-created_at', '-pk'):
         predictions.setdefault((prediction.prediction_date, MEALS.get(prediction.meal_type)), prediction.predicted_count)

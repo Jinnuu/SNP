@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}식수 예측 실행 | 식수센스{% endblock %}
+{% block title %}식수 예측 실행 | SNP{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/sp_final.css' %}?v=sprint7-docker">
@@ -14,7 +14,7 @@
   <section class="sp-hero center">
     <div>
       <h1>식수 예측 실행</h1>
-      <p>기준일을 선택하면 조식, 중식, 석식 예측을 생성합니다.</p>
+      <p>날짜와 식사 유형을 선택하고 예측 조건을 확인하세요.</p>
     </div>
   </section>
 
@@ -32,8 +32,10 @@
       </div>
     </div>
 
-    <form method="post" id="predictionForm" class="sp-form-grid">
+    <p class="sp-note-box" id="reprediction-note">이미 예측한 날짜도 다시 실행할 수 있습니다. 성공한 끼니의 기존 AI 예측값을 새 결과로 덮어씁니다. 실패한 끼니의 이전 값과 영양사가 입력한 예상·최종 식수는 유지합니다.</p>
+    <form aria-describedby="reprediction-note" method="post" id="predictionForm" class="sp-form-grid">
       {% csrf_token %}
+      {{ form.non_field_errors }}
       <div class="sp-field">
         <label for="{{ form.prediction_date.id_for_label }}">예측 날짜</label>
         {{ form.prediction_date }}
@@ -43,10 +45,24 @@
           </div>
         {% endif %}
       </div>
-      <button type="submit" class="sp-btn primary" style="width:100%;height:48px;">
-        해당 날짜 예측 실행
-      </button>
+      <div class="sp-field"><label for="{{ form.meal_type.id_for_label }}">식사 유형</label>{{ form.meal_type }}{{ form.meal_type.errors }}</div>
+      <button type="submit" name="action" value="review" class="sp-btn primary">조건 확인</button>
     </form>
+    {% if review %}
+    <section class="prediction-review" aria-labelledby="prediction-review-title">
+      <h2 id="prediction-review-title">{% if has_existing %}재예측{% else %}식수 예측{% endif %} 조건 확인</h2>
+      <p>입력 출처: 현재 서버의 CSV 식수·메뉴 이력과 학사일정. 메뉴는 이력의 마지막 메뉴를 참고하며, 등록된 식단을 자동 연결하지 않습니다. 날짜·이력으로 기존 전처리를 실행한 뒤 입력 특성과 모델 정보를 저장합니다.</p>
+      <table class="table"><thead><tr><th>식사</th><th>기존 예측</th><th>사용 모델</th><th>참고 메뉴</th></tr></thead><tbody>
+      {% for row in review_rows %}<tr><td>{{ row.label }}</td><td>{% if row.previous %}{{ row.previous.predicted_count }}명{% else %}없음{% endif %}</td><td>{{ row.model }}</td><td>{{ row.menu }}</td></tr>{% endfor %}
+      </tbody></table>
+      <p>새 예측은 확정 식수·식단·발주·검수·재고를 변경하지 않습니다. 이미 처리한 업무에 반영하려면 담당자가 별도로 검토해야 합니다.</p>
+      <form method="post" class="prediction-execute" {% if has_existing %}data-reprediction="true"{% endif %}>
+        {% csrf_token %}<input type="hidden" name="prediction_date" value="{{ form.prediction_date.value }}"><input type="hidden" name="meal_type" value="{{ form.meal_type.value|default:'' }}"><input type="hidden" name="confirmation" value="{{ confirmation }}">
+        {% if has_existing %}<p>기존 예측값을 새로운 예측 결과로 갱신하시겠습니까?</p><label><input type="checkbox" name="confirm_overwrite" value="yes" required> 기존 예측값 갱신에 동의합니다.</label>{% endif %}
+        <button type="submit" name="action" value="{% if has_existing %}repredict{% else %}predict{% endif %}" class="sp-btn primary">{% if has_existing %}재예측{% else %}식수 예측{% endif %}</button>
+      </form>
+    </section>
+    {% endif %}
   </section>
 </div>
 
@@ -55,7 +71,7 @@
     <div class="sp-spinner"></div>
     <h2>식수 예측을 실행하고 있습니다</h2>
     <p>
-      조식·중식·석식 예측을 생성하는 중입니다.<br>
+      선택한 식사의 예측을 처리하는 중입니다.<br>
       새로고침하거나 창을 닫지 않는 것이 좋습니다.
     </p>
   </div>
@@ -65,11 +81,15 @@
 {% block extra_js %}
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-  const form = document.getElementById("predictionForm");
-  const loading = document.getElementById("predictionLoading");
+  const form = document.querySelector('.prediction-execute');
+  const loading = document.getElementById('predictionLoading');
   if (!form || !loading) return;
-  form.addEventListener("submit", function () {
-    loading.classList.add("is-active");
+  form.addEventListener('submit', function (event) {
+    if (form.dataset.busy === 'true') { event.preventDefault(); return; }
+    if (form.dataset.reprediction && !window.confirm('기존 예측값을 새로운 예측 결과로 갱신하시겠습니까?')) { event.preventDefault(); return; }
+    form.dataset.busy = 'true';
+    form.setAttribute('aria-busy', 'true');
+    loading.classList.add('is-active');
   });
 });
 </script>

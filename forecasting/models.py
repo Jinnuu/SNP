@@ -1,4 +1,7 @@
 from django.db import models
+from django.conf import settings
+from django.db.models import OuterRef, Subquery
+from django.utils.dateparse import parse_datetime
 from meals.models import DietPlan
 
 
@@ -17,7 +20,17 @@ class MealForecast(models.Model):
         return f"{self.diet_plan} 예측: {self.predicted_count}명"
 
 
+class AttendancePredictionQuerySet(models.QuerySet):
+    def current(self):
+        """Keep legacy history, but expose one effective result per day/meal."""
+        latest = self.model._base_manager.filter(
+            prediction_date=OuterRef('prediction_date'), meal_type=OuterRef('meal_type')
+        ).order_by('-created_at', '-pk').values('pk')[:1]
+        return self.filter(pk=Subquery(latest))
+
+
 class AttendancePrediction(models.Model):
+    objects = AttendancePredictionQuerySet.as_manager()
     class MealType(models.TextChoices):
         BREAKFAST = "breakfast", "조식"
         LUNCH = "lunch", "중식"
@@ -33,9 +46,33 @@ class AttendancePrediction(models.Model):
     model_name = models.CharField(max_length=100, verbose_name="모델명")
     input_features = models.JSONField(default=dict, blank=True, verbose_name="입력 feature")
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(null=True, blank=True)
+    revision = models.PositiveIntegerField(default=0)
+
+    @property
+    def predicted_at(self):
+        value = self.input_features.get('predicted_at') if isinstance(self.input_features, dict) else None
+        if not value:
+            return self.created_at
+        try:
+            return parse_datetime(value) or self.created_at
+        except (TypeError, ValueError):
+            return self.created_at
 
     class Meta:
         ordering = ["-prediction_date", "-created_at"]
 
     def __str__(self):
         return f"{self.prediction_date} {self.get_meal_type_display()} - {self.predicted_count}명"
+
+
+class PredictionRevision(models.Model):
+    prediction = models.ForeignKey(AttendancePrediction, on_delete=models.PROTECT, related_name='revisions')
+    revision = models.PositiveIntegerField()
+    before = models.JSONField()
+    after = models.JSONField()
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['prediction', 'revision'], name='unique_prediction_revision')]

@@ -521,7 +521,7 @@ function T(e) {
 		let f = e.querySelector("[data-guide-next]");
 		f && (f.disabled = n || r === 6);
 		let p = e.querySelector("[data-guide-read]");
-		p && (p.setAttribute("aria-pressed", String(i.completed.includes(r))), p.textContent = i.completed.includes(r) ? "이해했어요 ✓" : "이해했어요"), o && (o.textContent = a ? i.completed.length === 6 ? "6단계를 모두 읽었어요. 실제 업무는 각 화면에서 확인하고 저장하세요." : `${r}단계예요. 읽었다면 이해했어요를 눌러 주세요.` : "브라우저 저장을 사용할 수 없어 현재 화면에서만 진행합니다. 업무 메뉴는 정상 이용할 수 있습니다."), t && s[r - 1]?.querySelector("h2")?.focus();
+		p && (p.setAttribute("aria-pressed", String(i.completed.includes(r))), p.textContent = i.completed.includes(r) ? "이해했어요 (확인 완료)" : "이해했어요"), o && (o.textContent = a ? i.completed.length === 6 ? "6단계를 모두 읽었어요. 실제 업무는 각 화면에서 확인하고 저장하세요." : `${r}단계예요. 읽었다면 이해했어요를 눌러 주세요.` : "브라우저 저장을 사용할 수 없어 현재 화면에서만 진행합니다. 업무 메뉴는 정상 이용할 수 있습니다."), t && s[r - 1]?.querySelector("h2")?.focus();
 	}
 	function d(e, n = !1) {
 		i = y({
@@ -548,103 +548,38 @@ function T(e) {
 		i = y(null), l(), t && (t.open = !1), u(!0);
 	}), u();
 }
-// src/brand.ts
-var E = {
-	status: "confirmed",
-	source: "사용자 확인: 영양사 프로그램 ZIP의 업무형 구조에 초록색 적용. 별도 포스터 없음.",
-	accent: "#286447",
-	accentText: "#24553d"
-}, D = [
-	"reference",
-	"green",
-	"civic"
-], O = (e) => typeof e == "string" && D.includes(e), k = {
-	reference: "레퍼런스형",
-	green: "그린형",
-	civic: "공공기관형"
-}, A = document.documentElement, j = A.dataset.snpPreview === "true", M = O(A.dataset.snpMode) ? A.dataset.snpMode : "reference";
-A.dataset.greenStatus = E.status, E.status === "confirmed" && E.accent && E.accentText && (A.style.setProperty("--green-accent", E.accent), A.style.setProperty("--green-accent-text", E.accentText));
-function N(e, t) {
-	M = e, A.dataset.snpMode = e, document.querySelectorAll("[data-ui-mode]").forEach((t) => {
-		let n = t.dataset.uiMode === e;
-		t.setAttribute("aria-pressed", String(n));
-	});
-	let n = `${k[e]}로 전환했습니다. 입력 중인 내용은 유지됩니다.`;
-	if (t && !j) try {
-		localStorage.setItem("snp.ui.mode.v1", e);
-	} catch {
-		n += " 현재 브라우저에서는 선택을 저장할 수 없습니다.";
-	}
-	let r = document.querySelector("#snp-mode-status");
-	r && (r.textContent = n);
+// src/main.ts
+var E = document.documentElement;
+E.dataset.snpMode = "civic";
+var D = document.querySelector("#snp-nav-toggle"), O = document.querySelector("#snp-navigation");
+function k() {
+	E.dataset.mobileNav = "false", D?.setAttribute("aria-expanded", "false");
 }
-N(M, !1), document.querySelectorAll("[data-ui-mode]").forEach((e) => {
-	e.addEventListener("click", () => {
-		let t = e.dataset.uiMode;
-		O(t) && N(t, !0);
-	}), e.addEventListener("keydown", (e) => {
-		if (![
-			"ArrowLeft",
-			"ArrowRight",
-			"Home",
-			"End"
-		].includes(e.key)) return;
-		e.preventDefault();
-		let t = D.indexOf(M), n = e.key === "Home" ? D[0] : e.key === "End" ? D[2] : D[(t + (e.key === "ArrowRight" ? 1 : 2)) % 3];
-		N(n, !0), document.querySelector(`[data-ui-mode="${n}"]`)?.focus();
-	});
-}), window.addEventListener("storage", (e) => {
-	!j && e.key === "snp.ui.mode.v1" && O(e.newValue) && N(e.newValue, !1);
-});
-var P = document.querySelector("#snp-nav-toggle"), F = document.querySelector("#snp-navigation");
-function I() {
-	A.dataset.mobileNav = "false", P?.setAttribute("aria-expanded", "false");
-}
-P?.addEventListener("click", () => {
-	let e = A.dataset.mobileNav !== "true";
-	A.dataset.mobileNav = String(e), P.setAttribute("aria-expanded", String(e));
+D?.addEventListener("click", () => {
+	let e = E.dataset.mobileNav !== "true";
+	E.dataset.mobileNav = String(e), D.setAttribute("aria-expanded", String(e));
 }), document.addEventListener("keydown", (e) => {
-	e.key === "Escape" && A.dataset.mobileNav === "true" && (I(), P?.focus());
-}), F?.addEventListener("click", (e) => {
-	e.target.closest("a") && I();
+	e.key === "Escape" && E.dataset.mobileNav === "true" && (k(), D?.focus());
+}), O?.addEventListener("click", (e) => {
+	e.target.closest("a") && k();
 });
-var L = window.location.pathname;
+var A = window.location.pathname;
 document.querySelectorAll(".snp-navigation a").forEach((e) => {
-	new URL(e.href).pathname === L && (e.setAttribute("aria-current", "page"), e.closest("details")?.setAttribute("open", ""));
+	new URL(e.href).pathname === A && (e.setAttribute("aria-current", "page"), e.closest("details")?.setAttribute("open", ""));
 });
-var R = document.querySelectorAll(".snp-nav details");
-document.querySelector(".snp-nav details[open]") || R[0]?.setAttribute("open", ""), R.forEach((e) => {
-	e.addEventListener("pointerenter", () => {
-		M === "reference" && window.innerWidth > 960 && (e.open = !0);
-	}), e.addEventListener("pointerleave", () => {
-		M === "reference" && window.innerWidth > 960 && !e.contains(document.activeElement) && (e.open = !1);
-	});
-});
-var z = document.querySelector("#snp-workspace"), B = z?.querySelector("h1"), V = document.querySelector("#snp-current-page");
-V && (V.textContent = B?.textContent?.trim() || document.title.split("|")[0].trim()), z && (z.querySelectorAll("table").forEach((e, t) => {
+var j = document.querySelectorAll(".snp-nav details");
+document.querySelector(".snp-nav details[open]") || j[0]?.setAttribute("open", "");
+var M = document.querySelector("#snp-workspace"), N = M?.querySelector("h1"), P = document.querySelector("#snp-current-page");
+P && (P.textContent = N?.textContent?.trim() || document.title.split("|")[0].trim()), M && (M.querySelectorAll("table").forEach((e, t) => {
 	if (e.parentElement?.closest("table") || e.parentElement?.classList.contains("snp-table-frame")) return;
 	let n = document.createElement("div");
-	n.className = "snp-table-frame", n.tabIndex = 0, n.setAttribute("role", "region"), n.setAttribute("aria-label", `${B?.textContent?.trim() || "업무"} 표 ${t + 1} 가로 스크롤`), e.before(n), n.append(e);
-}), z.querySelectorAll(".errorlist").forEach((e) => e.setAttribute("role", "alert")), j && (z.querySelectorAll("input,select,textarea,button").forEach((e) => e.disabled = !0), z.addEventListener("submit", (e) => e.preventDefault(), !0), document.addEventListener("click", (e) => {
-	e.target.closest("a") && e.preventDefault();
-}, !0))), document.querySelectorAll(".alert[data-dismissible],.alert-dismissible").forEach((e) => _.default.getOrCreateInstance(e));
-var H = document.querySelector("#snp-compare-page");
-H?.addEventListener("change", () => {
-	[
-		"/",
-		"/procurement/workflow/",
-		"/procurement/workflow/headcounts/",
-		"/inventory/ingredients/",
-		"/meals/mealplan/weekly/",
-		"/procurement/workflow/ledger/",
-		"/meals/cooking/"
-	].includes(H.value) && document.querySelectorAll("[data-snp-preview-mode]").forEach((e) => e.src = H.value + "?snp_preview=1");
-});
-var U = document.querySelector(".fresh-supplier-fields"), W = document.querySelectorAll("input[name=signup_type]");
-if (U && W.length) {
+	n.className = "snp-table-frame", n.tabIndex = 0, n.setAttribute("role", "region"), n.setAttribute("aria-label", `${N?.textContent?.trim() || "업무"} 표 ${t + 1} 가로 스크롤`), e.before(n), n.append(e);
+}), M.querySelectorAll(".errorlist").forEach((e) => e.setAttribute("role", "alert"))), document.querySelectorAll(".alert[data-dismissible],.alert-dismissible").forEach((e) => _.default.getOrCreateInstance(e));
+var F = document.querySelector(".fresh-supplier-fields"), I = document.querySelectorAll("input[name=signup_type]");
+if (F && I.length) {
 	let e = () => {
-		U.open = Array.from(W).some((e) => e.checked && e.value === "SUPPLIER");
+		F.open = Array.from(I).some((e) => e.checked && e.value === "SUPPLIER");
 	};
-	W.forEach((t) => t.addEventListener("change", e)), e();
+	I.forEach((t) => t.addEventListener("change", e)), e();
 }
 w();

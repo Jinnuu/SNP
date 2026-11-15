@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "steps": [
+    "HTTPS login screen uses Civic and SNP branding only",
+    "desktop photo top and bottom match banner within2px",
+    "existing synthetic demo login works; prior Green preference cannot change Civic",
+    "read-only /meals/menu_list/ shows no old brand or QA payload",
+    "read-only /meals/mealplan_list/?year=2026&month=11 shows no old brand or QA payload",
+    "read-only /forecasting/predict/ shows no old brand or QA payload",
+    "read-only /inventory/ingredients/ shows no old brand or QA payload",
+    "mobile390x844 Civic; no document overflow",
+    "logout and reload retain Civic"
+  ],
+  "pageErrors": [],
+  "scope": "HTTPS browser, existing synthetic demo credentials; read-only business navigation, no orders or inventory mutations"
+}

@@ -64,7 +64,7 @@ def home(request):
             meal_map[day][key] = [item.menu.name for item in plan.diet_menus.all()]
 
     predictions = (
-        AttendancePrediction.objects.filter(
+        AttendancePrediction.objects.current().filter(
             prediction_date__year=selected_year,
             prediction_date__month=selected_month,
         )
@@ -116,7 +116,7 @@ def home(request):
     )
 
     selected_predictions = (
-        AttendancePrediction.objects.filter(prediction_date=selected_date)
+        AttendancePrediction.objects.current().filter(prediction_date=selected_date)
         .order_by("meal_type", "-created_at")
     )
 

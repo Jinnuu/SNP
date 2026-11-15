@@ -10,6 +10,8 @@ class AttendancePredictionForm(forms.Form):
         widget=forms.DateInput(attrs={"type": "date", "class": "form-control"})
     )
 
+    meal_type = forms.ChoiceField(label="식사 유형", required=False, choices=[("", "전체 식사"), ("breakfast", "조식"), ("lunch", "중식"), ("dinner", "석식")], widget=forms.Select(attrs={"class": "form-select"}))
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         tomorrow = timezone.localdate() + timedelta(days=1)

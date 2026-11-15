@@ -168,9 +168,10 @@ class AccountRecoveryContracts(TestCase):
         client.get(reverse('password_reset'));csrf=client.cookies['csrftoken'].value
         self.assertEqual(client.post(reverse('password_reset'),{'email':self.user.email,'csrfmiddlewaretoken':csrf}).status_code,302)
 
-    def test_recovery_pages_have_all_mode_controls_and_private_headers(self):
+    def test_recovery_pages_use_fixed_civic_and_private_headers(self):
         for name in ['login','username_recovery','password_reset','password_reset_complete']:
             r=self.client.get(reverse(name));self.assertEqual(r.status_code,200)
-            for mode in ['reference','green','civic']:self.assertContains(r,f'data-ui-mode="{mode}"')
+            self.assertContains(r, 'data-snp-mode="civic"')
+            self.assertNotContains(r, 'data-ui-mode=')
         record=__import__('logging').LogRecord('test',30,'x',1,'Failure: %s',('/accounts/recovery/reset/uid/private-token/?x=1',),None)
         RecoveryRedactionFilter().filter(record);self.assertNotIn('private-token',record.getMessage())

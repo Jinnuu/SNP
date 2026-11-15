@@ -1,0 +1,130 @@
+TAP version 13
+# Subtest: fresh browser renders Civic
+ok 1 - fresh browser renders Civic
+  ---
+  duration_ms: 2.860176
+  type: 'test'
+  ...
+# Subtest: stored Green selection is migrated to Civic
+ok 2 - stored Green selection is migrated to Civic
+  ---
+  duration_ms: 2.075665
+  type: 'test'
+  ...
+# Subtest: stored Reference selection is migrated to Civic
+ok 3 - stored Reference selection is migrated to Civic
+  ---
+  duration_ms: 0.964549
+  type: 'test'
+  ...
+# Subtest: invalid stored selection cannot change Civic
+ok 4 - invalid stored selection cannot change Civic
+  ---
+  duration_ms: 0.978644
+  type: 'test'
+  ...
+# Subtest: blocked storage still renders Civic
+ok 5 - blocked storage still renders Civic
+  ---
+  duration_ms: 0.955787
+  type: 'test'
+  ...
+# Subtest: legacy comparison frames cannot select another design or preview mode
+ok 6 - legacy comparison frames cannot select another design or preview mode
+  ---
+  duration_ms: 0.892215
+  type: 'test'
+  ...
+# Subtest: normalization never changes tutorial reading progress
+ok 7 - normalization never changes tutorial reading progress
+  ---
+  duration_ms: 0.898246
+  type: 'test'
+  ...
+# Subtest: malformed progress resets to a safe reading state
+ok 8 - malformed progress resets to a safe reading state
+  ---
+  duration_ms: 2.258825
+  type: 'test'
+  ...
+# Subtest: completion is a distinct bounded set of step integers
+ok 9 - completion is a distinct bounded set of step integers
+  ---
+  duration_ms: 0.353419
+  type: 'test'
+  ...
+# Subtest: unknown fields and business values never enter stored state
+ok 10 - unknown fields and business values never enter stored state
+  ---
+  duration_ms: 0.204117
+  type: 'test'
+  ...
+# Subtest: previous next do not complete any business or reading task
+ok 11 - previous next do not complete any business or reading task
+  ---
+  duration_ms: 0.429175
+  type: 'test'
+  ...
+# Subtest: reading acknowledgement is idempotent and remains local state
+ok 12 - reading acknowledgement is idempotent and remains local state
+  ---
+  duration_ms: 0.396728
+  type: 'test'
+  ...
+# Subtest: 100 percent requires six explicit reading acknowledgements
+ok 13 - 100 percent requires six explicit reading acknowledgements
+  ---
+  duration_ms: 0.281611
+  type: 'test'
+  ...
+# Subtest: storage namespaces are user scoped without usernames
+ok 14 - storage namespaces are user scoped without usernames
+  ---
+  duration_ms: 0.446783
+  type: 'test'
+  ...
+# Subtest: existing v1 reading progress survives the beginner content redesign
+ok 15 - existing v1 reading progress survives the beginner content redesign
+  ---
+  duration_ms: 0.216366
+  type: 'test'
+  ...
+# Subtest: opening work links or selecting a step cannot imply reading completion
+ok 16 - opening work links or selecting a step cannot imply reading completion
+  ---
+  duration_ms: 0.496218
+  type: 'test'
+  ...
+# Subtest: batch serving reserves safety stock once across repeated ingredients
+ok 17 - batch serving reserves safety stock once across repeated ingredients
+  ---
+  duration_ms: 2.395585
+  type: 'test'
+  ...
+# Subtest: each ingredient starts from its own real stock
+ok 18 - each ingredient starts from its own real stock
+  ---
+  duration_ms: 0.289803
+  type: 'test'
+  ...
+# Subtest: reapplying a different headcount starts from real stock
+ok 19 - reapplying a different headcount starts from real stock
+  ---
+  duration_ms: 0.380455
+  type: 'test'
+  ...
+# Subtest: fractional quantities remain stable to two decimal places
+ok 20 - fractional quantities remain stable to two decimal places
+  ---
+  duration_ms: 0.272438
+  type: 'test'
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 103.319987
