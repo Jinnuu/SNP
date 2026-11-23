@@ -1,6 +1,7 @@
 from django.urls import path
 
 from . import views
+from .job_views import range_jobs, calendar_jobs
 from .views import (
     forecasting_home,
     prediction_calendar_view,
@@ -12,6 +13,8 @@ from .views import (
 app_name = "forecasting"
 
 urlpatterns = [
+    path("period-predict/",calendar_jobs,name="calendar_jobs"),
+    path("range-jobs/", range_jobs, name="range_jobs"),
     path("", forecasting_home, name="forecasting_home"),
     path("calendar/", prediction_calendar_view, name="prediction_calendar"),
     path("predict/", prediction_create_view, name="prediction_create"),

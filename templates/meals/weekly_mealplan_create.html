@@ -7,7 +7,8 @@
 <link rel="stylesheet" href="{% static 'css/sprint7_meal_search.css' %}?v=meal-search-v1">
 {% endblock %}
 
-{% block content %}<div hidden>{% csrf_token %}</div>
+{% block content %}
+{% include "meals/_planning_tabs.html" %}<div hidden>{% csrf_token %}</div>
 <div class="sp-meal-page wide">
   <section class="sp-meal-hero">
     <div>

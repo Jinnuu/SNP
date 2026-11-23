@@ -31,17 +31,12 @@
     </div>
 </div>
 
-<div class="card mb-4">
-    <div class="card-body">
-        <h2 class="h5 mb-3">입력 feature</h2>
-        <pre class="mb-0">{{ prediction.input_features }}</pre>
-    </div>
-</div>
-
+<p>AI 예측은 참고값입니다. 최종 식수를 확정한 뒤 재료를 계산하고, 실제 검수·사용 처리 후 재고와 수불 기록에 반영됩니다.</p>
 <div class="d-flex gap-2 mt-4">
+    {% if 'forecast.write' in snp_caps %}<a class="btn btn-primary" href="{% url 'procurement:workflow_headcounts' %}?date={{ prediction.prediction_date|date:'Y-m-d' }}&amp;meal_type={{ prediction.get_meal_type_display|urlencode }}&amp;use_ai=1">이 날짜 식수 확인·확정</a>{% endif %}
     <a href="{% url 'forecasting:ingredient_requirement' %}?date={{ prediction.prediction_date|date:'Y-m-d' }}&meal_type={{ prediction.meal_type }}" 
        class="btn btn-primary">
-         이 결과로 식재료 산출하기
+         최종 확정 식수로 식재료 산출하기
     </a>
     
     {% if 'forecast.write' in snp_caps %}<a href="{% url 'forecasting:prediction_create' %}?date={{ prediction.prediction_date|date:'Y-m-d' }}&amp;meal_type={{ prediction.meal_type }}" class="btn btn-dark">재예측</a>{% endif %}

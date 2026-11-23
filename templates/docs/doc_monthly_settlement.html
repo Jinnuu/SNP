@@ -214,6 +214,7 @@
     }
   }
 </style>
+<link rel="stylesheet" href="{% static 'css/business_documents.css' %}?v=20261123">
 {% endblock %}
 
 {% block content %}
@@ -234,7 +235,7 @@
 </div>
 
 <div class="a4-container">
-  <div class="a4-page">
+  <div class="a4-page business-document">
 
     <!-- 헤더 -->
     <div class="doc-header-wrap" style="justify-content: center; text-align: center;">
@@ -246,7 +247,7 @@
 
     <!-- 정보 바 -->
     <div class="doc-info-bar">
-      <div>사업장 : SNP 구내식당</div>
+      <div>사업장 : __________________</div>
       <div>정산월 : {{ target_month_display|default:"2026년 09월" }}</div>
       <div>정산기간 : {{ start_date|default:"2026-09-01" }} ~ {{ end_date|default:"2026-09-30" }}</div>
       <div>보고일자 : {% now "Y-m-d" %}</div>
@@ -286,7 +287,7 @@
             <td class="text-right fw-bold">{{ sup.total_amount }}</td>
           </tr>
           {% endfor %}
-        {% else %}<tr><td colspan="9">조회 기간의 발주 내역이 없습니다.</td></tr>{% endif %}
+        {% else %}<tr><td colspan="5">조회 기간의 발주 내역이 없습니다.</td></tr>{% endif %}
       </tbody>
     </table>
 
@@ -315,7 +316,7 @@
             <td class="text-right fw-bold">{{ cat.total_amount }}</td>
           </tr>
           {% endfor %}
-        {% else %}<tr><td colspan="9">조회 기간의 발주 내역이 없습니다.</td></tr>{% endif %}
+        {% else %}<tr><td colspan="5">조회 기간의 발주 내역이 없습니다.</td></tr>{% endif %}
       </tbody>
     </table>
 
@@ -352,7 +353,7 @@
             <td class="text-right fw-bold">{{ item.amount }}</td>
           </tr>
           {% endfor %}
-        {% else %}<tr><td colspan="9">조회 기간의 발주 내역이 없습니다.</td></tr>{% endif %}
+        {% else %}<tr><td colspan="5">조회 기간의 발주 내역이 없습니다.</td></tr>{% endif %}
 
         <!-- 총 합계 행 -->
         <tr class="total-row">
@@ -366,9 +367,9 @@
     <!-- JS Pagination Controls -->
     <div id="docPagination" class="d-flex justify-content-center align-items-center gap-1 mt-3 no-print"></div>
 
-    <div style="margin-top: 30px; display: flex; justify-content: space-between; font-size: 11px; color: #495057; border-top: 1px solid #dee2e6; padding-top: 10px;">
+    <div class="business-doc-signature" style="margin-top: 30px; display: flex; justify-content: space-between; font-size: 11px; color: #495057; border-top: 1px solid #dee2e6; padding-top: 10px;">
       <div>* 비고: 발주일 기준 참고 집계입니다. 단위별 수량을 구분하며 세금·청구 확정은 별도 확인이 필요합니다. 합격량 정산은 업무 흐름의 월말 정산에서 확인하세요.</div>
-      <div>작성자: SNP 영양사 (인)</div>
+      <div>작성자: __________ (인)</div>
     </div>
   </div>
 </div>

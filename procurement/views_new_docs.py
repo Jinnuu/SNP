@@ -4,6 +4,7 @@
 - doc_inspection_log: 급식물품 검수일지 (A4 가로)
 """
 from collections import defaultdict
+from decimal import Decimal
 from datetime import date, datetime, timedelta
 from django.shortcuts import render
 from django.contrib.auth import get_user_model
@@ -38,7 +39,7 @@ def doc_purchase_requisition(request):
     delivery_date = end_date + timedelta(days=1)
 
     order_items_qs = OrderItem.objects.filter(
-        Q(target_date__range=[start_date, end_date]) | Q(purchase_order__created_at__date__range=[start_date, end_date])
+        Q(target_date__range=[start_date, end_date]) | Q(target_date__isnull=True,purchase_order__created_at__date__range=[start_date, end_date])
     ).select_related("ingredient")
 
     items_map = defaultdict(lambda: {"category": "", "name": "", "spec": "", "unit": "", "quantity": 0.0, "unit_price_val": 0, "remark": ""})
@@ -132,7 +133,7 @@ def doc_inspection_log(request):
             pass
 
     order_items_qs = OrderItem.objects.filter(
-        Q(target_date__range=[start_date, end_date]) | Q(purchase_order__created_at__date__range=[start_date, end_date])
+        Q(target_date__range=[start_date, end_date]) | Q(target_date__isnull=True,purchase_order__created_at__date__range=[start_date, end_date])
     ).select_related("ingredient", "purchase_order__supplier")
 
     if selected_supplier:
@@ -140,33 +141,33 @@ def doc_inspection_log(request):
 
     order_items_qs = order_items_qs.order_by("purchase_order__supplier__name", "ingredient__category", "ingredient__name")
 
-    supplier_map = defaultdict(list)
-    for item in order_items_qs:
-        sup = item.purchase_order.supplier
-        s_name = getattr(sup, "name", "") or sup.username
-        category = item.ingredient.category or "기타"
-        qty = round(float(item.required_qty), 1)
-        if qty == int(qty):
-            qty = int(qty)
-        inspection = getattr(item, "inspection", None)
-        expiry_date = inspection.expiration_date.strftime("%Y-%m-%d") if inspection and inspection.expiration_date else "미기록"
-
-        supplier_map[s_name].append({
-            "category": category,
-            "name": item.ingredient.name,
-            "spec": item.ingredient.spec or "-",
-            "unit": item.ingredient.unit or "kg",
-            "quantity": qty,
-            "expiry": expiry_date,
-        })
-
-    supplier_groups = [
-        {
-            "supplier_name": s_name,
-            "items": items_list,
-        }
-        for s_name, items_list in supplier_map.items()
-    ]
+    supplier_map={}
+    for item in order_items_qs.select_related('inspection'):
+        sup=item.purchase_order.supplier
+        s_name=getattr(sup,'name','')or sup.username
+        inspection=getattr(item,'inspection',None)
+        expiry=inspection.expiration_date if inspection else None
+        effective_date=item.target_date or item.purchase_order.created_at.date()
+        spec=item.spec_snapshot or item.ingredient.spec or '-'
+        # Different suppliers, ingredient IDs, dates, specs and inspection lots stay separate.
+        key=(item.ingredient_id,effective_date,spec,item.ingredient.unit,expiry,
+             inspection.pk if inspection else None)
+        group=supplier_map.setdefault(sup.pk,{'supplier_id':sup.pk,'supplier_name':s_name,'rows':{}})
+        row=group['rows'].setdefault(key,{'category':item.ingredient.category or '기타',
+            'name':item.ingredient.name,'spec':spec,'unit':item.ingredient.unit or 'kg',
+            'quantity':Decimal('0'),'amount':Decimal('0'),'expiry':expiry.strftime('%Y-%m-%d')if expiry else '미기록',
+            'delivery_date':effective_date,'inspection_status':inspection.condition if inspection else '미검수','order_ids':set()})
+        from .money import recorded_amount
+        row['amount'] += recorded_amount(item)
+        row['quantity']+=item.required_qty
+        row['order_ids'].add(item.purchase_order_id)
+    supplier_groups=[]
+    for group in supplier_map.values():
+        items_list=list(group['rows'].values())
+        for row in items_list:
+            row['order_ids']=sorted(row['order_ids'])
+            row['unit_price']=row['amount']/row['quantity'] if row['quantity'] else None
+        supplier_groups.append({'supplier_id':group['supplier_id'],'supplier_name':group['supplier_name'],'items':items_list})
 
     context = {
         "start_date": start_date.strftime("%Y-%m-%d"),
@@ -178,4 +179,7 @@ def doc_inspection_log(request):
         "current_supplier_id": supplier_id,
         "supplier_groups": supplier_groups,
     }
+    if request.GET.get('format') == 'xlsx':
+        from .reference_exports import inspection_workbook
+        return inspection_workbook(context)
     return render(request, "docs/doc_inspection_log.html", context)

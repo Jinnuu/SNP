@@ -13,8 +13,8 @@
   <section class="sp-hero">
     <div>
       <p class="sp-kicker">Smart Procurement</p>
-      <h1>식단기반 발주</h1><p><a href="{% url 'procurement:workflow' %}">최종 식수 확정</a> 후 <a href="{% url 'procurement:workflow_preview' %}">발주예정서에서 포장수량을 조정·저장</a>하세요. 이 화면의 식수 일괄 변경은 참고용이며 최종 식수를 대체하지 않습니다.</p>
-      <p>등록된 식단과 예측 식수를 기준으로 필요한 식재료를 계산하고, 현재고를 반영해 부족분만 발주합니다.</p>
+      <h1>식단기반 발주</h1><p>식단 등록 → AI 예측 참고 → 아래에서 발주 기준 인원 확정 → 발주예정서 검토 순서로 진행하세요.</p>
+      <p>등록된 식단과 영양사 최종 확정 식수를 기준으로 필요한 식재료를 계산하고, 현재고를 반영해 부족분만 발주합니다.</p>
     </div>
     <div class="sp-actions">
       <a class="sp-btn primary" href="{% url 'procurement:order_from_mealplan' %}">식단기반 발주</a>
@@ -32,7 +32,10 @@
       </div>
     </div>
 
-    <form method="get" class="sp-filter" style="display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end;">
+    <p class="sp-help">조회하기를 누르면 선택한 주문일에 연결된 미생성 AI 예측을 백그라운드로 요청합니다. 최종 인원은 자동 확정하지 않습니다.</p>
+    <p class="sp-help" role="note">이 화면의 날짜는 급식일이 아닌 <strong>주문일</strong>입니다. 월~목 주문은 당일 석식과 다음 날 조식·중식, 금요일 주문은 당일 석식·토일 전체·월요일 조식·중식을 계산합니다. 선택일의 조식·중식은 이전 주문일에 포함됩니다.</p>
+    <p><a class="sp-btn" href="{% url 'forecasting:ingredient_requirement' %}?date={{ start_date|date:'Y-m-d' }}">선택 시작일의 조·중·석식 전체 소요량·부족분 보기</a></p>
+    <form method="get" id="smart-date-range" class="sp-filter" data-forecast-url="{% url 'forecasting:range_jobs' %}" data-can-predict="{% if 'forecast.write' in snp_caps %}1{% else %}0{% endif %}" data-csrf="{{ csrf_token }}" style="display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end;">
       <div class="sp-field" style="min-width:160px;">
         <label>발주 신청 시작일</label>
         <input type="date" name="start_date" value="{{ start_date|date:'Y-m-d' }}">
@@ -59,9 +62,30 @@
     </form>
   </section>
 
+
+  {% if missing_recipe_amounts %}<section class="sp-card" role="alert"><h2>발주 전에 1인분 기준량을 입력하세요</h2><p>전체 요리량인지 1인분량인지 확인할 수 없어 임의로 나누거나 0으로 계산하지 않습니다. 저장한 뒤 다시 조회하세요.</p><ul>{% for recipe in missing_recipe_amounts %}<li>{{ recipe.menu.name }} / {{ recipe.ingredient.name }} · <a href="{% url 'procurement:workflow_recipe_edit' recipe.pk %}">기준량 입력·수정</a></li>{% endfor %}</ul></section>{% endif %}
+  {% if grouped_orders and 'forecast.write' in snp_caps %}
+  <section class="sp-card" id="final-headcounts"><h2>AI 예측 참고 → 발주 기준 인원 확정</h2>
+  <p>영양사가 AI 예측과 현장 상황을 참고해 최종 인원을 결정합니다. AI 값은 자동 확정되지 않으며, 예측이 없어도 직접 입력할 수 있습니다.</p>
+  <div id="forecast-range-panel" data-url="{% url 'forecasting:range_jobs' %}" data-params="start_date={{ start_date|date:'Y-m-d' }}&amp;end_date={{ end_date|date:'Y-m-d' }}{% for code in selected_days %}&amp;days={{ code }}{% endfor %}">
+    <button type="button" id="queue-range-forecast" class="sp-btn">선택 주문 기간 AI 예측 실행·실패 재시도</button>
+    <p id="forecast-range-status" role="status" aria-live="polite">예측 상태를 확인합니다.</p>
+    <p class="sp-help">금요일·주말·다음 월요일에 연결된 급식까지 포함합니다. 기존 예측은 유지하고 미생성 식사만 처리합니다. 날짜별 재예측은 별도로 실행하세요.</p>
+  </div>
+  <form method="post" action="{% url 'procurement:smart_headcounts' %}">{% csrf_token %}
+  <input type="hidden" name="start_date" value="{{ start_date|date:'Y-m-d' }}"><input type="hidden" name="end_date" value="{{ end_date|date:'Y-m-d' }}">
+  {% for code in selected_days %}<input type="hidden" name="days" value="{{ code }}">{% endfor %}
+  <button type="button" id="apply-ai-headcounts" class="sp-btn">AI 예측값 가져오기</button><p id="ai-headcount-status" role="status">비어 있는 입력란만 채웁니다. 기존 확정값과 직접 입력한 값은 유지합니다.</p>
+  <div class="table-responsive"><table class="table"><thead><tr><th>날짜·식사 / 식단</th><th>AI 예상 인원</th><th>최종 발주 기준 인원</th></tr></thead><tbody>
+  {% for group in grouped_orders %}{% for plan in group.plans %}<tr><td>{{ plan.target_date|date:'Y-m-d' }} {{ plan.meal_type }}<br>{% for menu in plan.menus %}{{ menu.name }} {% endfor %}</td>
+  <td><span id="ai-value-{{ plan.plan_id }}">{{ plan.ai_count|default_if_none:'미생성' }}</span><br><a href="{% url 'forecasting:prediction_create' %}?date={{ plan.target_date|date:'Y-m-d' }}">날짜별 예측·재예측</a></td>
+  <td><input type="number" name="final_{{ plan.plan_id }}" min="0" max="1000000" value="{{ plan.final_headcount|default_if_none:'' }}" data-ai-count="{{ plan.ai_count|default_if_none:'' }}" required {% if plan.is_served %}readonly{% endif %} aria-label="{{ plan.target_date }} {{ plan.meal_type }} 최종 발주 기준 인원">{% if plan.is_served %}<small>사용 완료 · 변경 불가</small>{% endif %}</td></tr>{% endfor %}{% endfor %}
+  </tbody></table></div>
+  <button type="submit" name="action" value="confirm" class="sp-btn primary">발주 기준 인원 확정</button>
+  </form></section>{% endif %}
   {% if grouped_orders %}
     <form method="post" id="smartOrderForm">
-      {% csrf_token %}<input type="hidden" name="request_key" value="{{ request_key }}"><input type="hidden" name="order_start_date" value="{{ start_date|date:'Y-m-d' }}"><input type="hidden" name="order_end_date" value="{{ end_date|date:'Y-m-d' }}">
+      {% csrf_token %}<input type="hidden" name="request_key" value="{{ request_key }}"><input type="hidden" name="order_start_date" value="{{ start_date|date:'Y-m-d' }}"><input type="hidden" name="order_end_date" value="{{ end_date|date:'Y-m-d' }}">{% for code in selected_days %}<input type="hidden" name="days" value="{{ code }}">{% endfor %}
 
       <section class="sp-card">
         <div class="sp-card-head">
@@ -75,19 +99,8 @@
           </div>
         </div>
 
-        <div style="background:#f8f9fa; border:1px solid #e9ecef; border-radius:8px; padding:12px 16px; margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
-          <div style="display:flex; align-items:center; gap:10px;">
-            <label for="batchServingInput" style="font-weight:600; font-size:14px; color:#333;">일괄 기준 식수 입력:</label>
-            <input type="number" id="batchServingInput" placeholder="예: 100" min="0" style="width:120px; padding:6px 10px; border:1px solid #ced4da; border-radius:4px; font-size:14px;">
-            <button type="button" id="applyBatchServingBtn" class="sp-btn secondary" style="padding:6px 14px; font-size:14px;">적용</button>
-          </div>
-          <p class="sp-smart-note" style="margin:0; font-size:13px;">
-            * 식수 변경 시 <strong>필요량</strong>과 <strong>발주수량</strong>이 실시간 재계산됩니다.
-          </p>
-        </div>
-
         <p class="sp-smart-note">
-          필요량은 <strong>식수 예측 결과</strong>를 우선 사용합니다. 예측 결과가 없으면 식단의 목표 식수(headcount)를 사용합니다.
+          필요량과 실제 발주는 <strong>영양사 최종 확정 식수</strong>를 사용합니다. AI 값은 참고용이며 재예측만으로 확정 인원이 바뀌지 않습니다. 미확정 식사는 위에서 발주 기준 인원을 확정한 뒤 발주하세요.
           발주수량은 <strong>필요량 + 안전재고 - 현재고</strong>를 기준으로 자동 입력됩니다.
         </p>
 
@@ -98,9 +111,10 @@
                 <p class="sp-kicker">Order Date</p>
                 <h2>[발주 신청일] {{ group.order_date_display }}</h2>
               </div>
-              <span class="sp-status blue">식단 {{ group.plans|length }}건</span>
+              <span class="sp-status blue">급식 {{ group.plans|length }}건</span>
             </div>
 
+            <p class="sp-help">포함된 급식: {% for plan in group.plans %}<span>{{ plan.meal_type_display }}</span>{% if not forloop.last %} · {% endif %}{% endfor %}</p>
             <div class="sp-table-wrap">
               <table class="sp-table smart-order-table">
                 <thead>
@@ -109,7 +123,7 @@
                       <input type="checkbox" class="js-check-all" checked title="전체 선택/해제">
                     </th>
                     <th>끼니</th>
-                    <th>예측/기준 식수</th>
+                    <th>확정 인원 / AI 참고</th>
                     <th>메뉴</th>
                     <th class="left">식재료명</th>
                     <th>규격</th>
@@ -141,8 +155,8 @@
                           </td>
                           <td>{{ plan.meal_type_display }}</td>
                           <td>
-                            <span class="sp-forecast-count js-serving-count">{{ plan.serving_count }}명</span>
-                            <div class="sp-note js-serving-source">{{ plan.serving_source }}</div>
+                            <span class="sp-forecast-count js-serving-count">{% if plan.headcount_confirmed %}{{ plan.serving_count }}명{% else %}미확정{% endif %}</span>
+                            <div class="sp-note js-serving-source">{{ plan.serving_source }}</div><small>AI 참고: {{ plan.ai_count|default_if_none:'미생성' }}</small><br><a href="{% url 'procurement:workflow_headcounts' %}?date={{ plan.target_date|date:'Y-m-d' }}&amp;plan={{ plan.plan_id }}">예상·최종 인원 확인</a>
                           </td>
                           <td>{{ menu.name }}</td>
                           <td class="left">
@@ -193,7 +207,7 @@
                         <tr>
                           <td></td>
                           <td>{{ plan.meal_type_display }}</td>
-                          <td>{{ plan.serving_count }}명</td>
+                          <td>{% if plan.headcount_confirmed %}{{ plan.serving_count }}명{% else %}미확정{% endif %}</td>
                           <td>{{ menu.name }}</td>
                           <td colspan="10">연결된 레시피 식재료가 없습니다.</td>
                         </tr>
@@ -202,7 +216,7 @@
                       <tr>
                         <td></td>
                         <td>{{ plan.meal_type_display }}</td>
-                        <td>{{ plan.serving_count }}명</td>
+                        <td>{% if plan.headcount_confirmed %}{{ plan.serving_count }}명{% else %}미확정{% endif %}</td>
                         <td colspan="11">등록된 메뉴가 없습니다.</td>
                       </tr>
                     {% endfor %}
@@ -249,6 +263,7 @@
 {% endblock %}
 
 {% block extra_js %}
+<script src="{% static 'js/forecast-range-jobs.js' %}" defer></script>
 <script src="{% static 'js/smart_order.js' %}"></script>
 <script>
 function spMoney(value) {
@@ -360,6 +375,16 @@ function applyBatchServing(count) {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
+  document.getElementById('apply-ai-headcounts')?.addEventListener('click',()=>{
+    let filled=0;
+    document.querySelectorAll('#final-headcounts input[data-ai-count]').forEach(input=>{
+      if(input.readOnly||input.value!==''||input.dataset.aiCount==='')return;
+      const value=Number(input.dataset.aiCount);
+      if(Number.isSafeInteger(value)&&value>=0&&value<=1000000){input.value=String(value);filled++;}
+    });
+    document.getElementById('ai-headcount-status').textContent=filled+'개 입력란에 AI 참고값을 채웠습니다. 발주 기준 인원 확정을 눌러야 저장됩니다.';
+  });
+
   // 일괄 기준 식수 입력 이벤트 리스너
   const batchInput = document.getElementById("batchServingInput");
   const applyBtn = document.getElementById("applyBatchServingBtn");

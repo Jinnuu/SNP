@@ -150,14 +150,14 @@ def mealplan_create(request):
         "existing_meals": existing_meals,
     }
 
-    return render(request, "meals/mealplan_create.html", context)
+    return mealplan_list(request, focus_date=date.fromisoformat(selected_date) if selected_date else date.today(), view_scope="day")
 
 
 @validate_month_query
-def mealplan_list(request):
+def mealplan_list(request, *, focus_date=None, view_scope="month"):
     today = date.today()
-    selected_year = int(request.GET.get("year", today.year))
-    selected_month = int(request.GET.get("month", today.month))
+    selected_year = focus_date.year if focus_date else int(request.GET.get("year", today.year))
+    selected_month = focus_date.month if focus_date else int(request.GET.get("month", today.month))
 
     plans = (
         DietPlan.objects.filter(
@@ -243,6 +243,40 @@ def mealplan_list(request):
         "today_month": today.month,
     }
 
+    context['editor_scope'] = view_scope
+    context['focus_date'] = focus_date.isoformat() if focus_date else ''
+    if view_scope == 'week':
+        monday = focus_date - timedelta(days=focus_date.weekday())
+        next_monday = monday + timedelta(days=7)
+        context.update(week_start=monday, week_end=monday+timedelta(days=6), prev_week=monday-timedelta(days=7), next_week=next_monday)
+        for week in calendar_weeks:
+            for cell in week:
+                if cell is not None:
+                    cell['is_selected_week'] = monday <= cell['date'] < next_monday
+        weekly_plans=DietPlan.objects.filter(target_date__range=(monday,monday+timedelta(days=6))).prefetch_related('diet_menus__menu')
+        by_date={plan.target_date:[] for plan in weekly_plans}
+        for plan in weekly_plans:by_date.setdefault(plan.target_date,[]).append(plan)
+        week_cells=[]
+        for offset in range(7):
+            current=monday+timedelta(days=offset)
+            meals={'breakfast':[],'lunch':[],'dinner':[]}
+            for plan in by_date.get(current,[]):
+                key={'조식':'breakfast','중식':'lunch','석식':'dinner'}.get(plan.meal_type)
+                if key:meals[key]=[dm.menu.name for dm in plan.diet_menus.all()]
+            for key in ['breakfast','lunch','dinner']:
+                plans_for_meal=[p for p in by_date.get(current,[]) if {'조식':'breakfast','중식':'lunch','석식':'dinner'}.get(p.meal_type)==key]
+                meals[key+'_dicts']=json.dumps([{'id':dm.menu_id,'name':dm.menu.name}for p in plans_for_meal for dm in p.diet_menus.all()])
+            week_cells.append({'day':current.day,'date':current,'is_today':current==today,'is_selected_week':True,'meals':meals})
+        context['calendar_weeks']=[week_cells]
+        context['weekdays']=['월','화','수','목','금','토','일']
+        next_plans = DietPlan.objects.filter(target_date=next_monday).prefetch_related('diet_menus__menu')
+        data = {'조식': [], '중식': [], '석식': []}
+        for plan in next_plans:
+            data[plan.meal_type] = [{'id': dm.menu_id, 'name': dm.menu.name} for dm in plan.diet_menus.all()]
+        context['next_monday'] = next_monday
+        context['next_monday_breakfast'] = json.dumps(data['조식'])
+        context['next_monday_lunch'] = json.dumps(data['중식'])
+        context['next_monday_dinner'] = json.dumps(data['석식'])
     return render(request, "meals/mealplan_list.html", context)
 
 
@@ -324,6 +358,7 @@ def recipe_create(request):
     context = {
         "menus": menus,
         "ingredients": ingredients,
+        "initial_menu": ({"id":selected.pk,"name":selected.name} if (selected := menus.filter(pk=request.GET.get("menu_id")).first()) else None) if request.GET.get("menu_id", "").isdigit() else None,
     }
 
     return render(request, "meals/recipe_create.html", context)
@@ -656,7 +691,7 @@ def weekly_mealplan_create(request):
         "menus": menus,  # 템플릿의 datalist와 자바스크립트 검증에서 사용될 메뉴 목록
     }
 
-    return render(request, "meals/weekly_mealplan_create.html", context)
+    return mealplan_list(request, focus_date=start_date, view_scope="week")
 
 
 def weekly_meal_plan_document(request):
@@ -1083,7 +1118,10 @@ def weekly_recipe_report(request):
 
             for recipe in recipes:
                 ing = recipe.ingredient
-                req_amount = recipe.required_amount or Decimal("0")
+                if recipe.required_amount is None:
+                    menu_item['ingredients'].append({'name': ing.name, 'spec': ing.spec or '-', 'unit': recipe.unit or ing.unit, 'required_amount': '기준량 미입력', 'needed_qty': '계산 불가'})
+                    continue
+                req_amount = recipe.required_amount
                 total_needed = req_amount * Decimal(headcount)
 
                 if total_needed % 1 == 0:

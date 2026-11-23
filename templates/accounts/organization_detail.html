@@ -1,0 +1,19 @@
+{% extends 'base.html' %}{% block title %}{{ organization.name }} 소속 관리 | SNP{% endblock %}
+{% block content %}<div class="container py-4"><h1>{{ organization.name }}</h1><p>{{ organization.get_kind_display }} · {{ organization.get_status_display }}</p>
+{% if main and organization.status == 'PENDING' %}<section class="border p-3 mb-3"><h2 class="h4">최고관리자 조직 확인</h2>
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="approve_organization"><input type="hidden" name="revision" value="{{ organization.revision }}">
+{% if organization.kind == 'SUPPLIER' %}<label>연결할 기존 공급업체 <select name="supplier" required><option value="">선택하세요</option>{% for supplier in suppliers %}<option value="{{ supplier.pk }}">{{ supplier.name }}</option>{% endfor %}</select></label>
+{% else %}<label><input type="checkbox" name="primary" value="yes"> 이 시설을 기존 내부 업무 데이터의 소속 시설로 확인합니다.</label><p>한 시설만 연결할 수 있으며, 다른 시설에는 내부 업무 접근을 열지 않습니다. 기존 데이터의 실제 소유 시설인지 확인하세요.</p>{% endif %}
+<button class="btn btn-primary">조직 확인 승인</button></form></section>{% endif %}
+{% if main and organization.kind == 'FACILITY' and organization.status == 'ACTIVE' %}<form method="post" class="mb-3">{% csrf_token %}<input type="hidden" name="action" value="designate_facility"><input type="hidden" name="revision" value="{{ organization.revision }}"><button class="btn btn-outline-primary">이 시설을 기존 업무 데이터의 소속 시설로 확인</button><p>이 시설의 기존 데이터임을 확인한 경우만 처리하세요. 다른 시설로 재지정할 수 없습니다.</p></form>{% endif %}
+{% if manager and organization.status == 'ACTIVE' %}<form method="post" class="mb-3">{% csrf_token %}<input type="hidden" name="action" value="invite"><button class="btn btn-outline-primary">일회용 직원 초대 코드 발급</button></form>{% endif %}
+{% if invitation %}<div class="alert alert-info"><p>초대 코드는 이 화면에서만 표시합니다. 3일 이내 한 계정의 가입 신청에만 사용할 수 있습니다. 관리자 권한이나 승인 완료 상태를 부여하지 않습니다.</p><code>{{ invitation }}</code></div>{% endif %}
+<div class="table-responsive"><table class="table"><thead><tr><th>아이디</th><th>소속 상태</th><th>조직 권한</th><th>관리자 신청</th>{% if manager %}<th>처리</th>{% endif %}</tr></thead><tbody>
+{% for member in members %}<tr><td>{{ member.user.username }}</td><td>{{ member.get_status_display }}</td><td>{% if member.is_manager %}{% if organization.kind == 'FACILITY' %}영양사 관리자{% else %}공급업체 관리자{% endif %}{% else %}직원{% endif %}</td><td>{% if member.requested_manager %}신청함: {{ member.reason }}{% else %}일반 구성원{% endif %}</td>
+{% if manager %}<td><form method="post">{% csrf_token %}<input type="hidden" name="action" value="member"><input type="hidden" name="member" value="{{ member.pk }}"><input type="hidden" name="revision" value="{{ member.revision }}">
+<label>처리 <select name="decision"><option value="ACTIVE">소속 승인</option><option value="REJECTED">거절</option><option value="SUSPENDED">소속 정지</option></select></label>
+{% if main %}<label><input type="checkbox" name="manager" value="yes" {% if member.is_manager %}checked{% endif %}>조직 관리자 임명</label>{% endif %}
+{% if organization.kind == 'FACILITY' %}<label>업무 역할 <select name="roles" multiple>{% for value,label in facility_roles %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>{% endif %}
+<label>처리 사유 <input name="note" maxlength="500"></label><button class="btn btn-sm btn-primary">처리</button></form></td>{% endif %}</tr>{% endfor %}
+</tbody></table></div>
+{% if manager %}<h2 class="h4">조직 처리 이력</h2><ul>{% for event in history %}<li>{{ event.created_at|date:'Y-m-d H:i' }} · {{ event.actor_label }} · {{ event.action }} · {{ event.result }}</li>{% empty %}<li>처리 이력이 없습니다.</li>{% endfor %}</ul>{% endif %}<a href="{% url 'organization_home' %}">조직 목록</a></div>{% endblock %}

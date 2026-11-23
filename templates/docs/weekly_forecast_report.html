@@ -103,8 +103,10 @@
 
     /* A4 Document Box */
     .a4-document {
-        width: 210mm;
-        min-height: 297mm;
+        width: 297mm;
+        min-height: 210mm;
+        flex: 0 0 auto;
+        margin-inline:auto;
         background: white;
         padding: 15mm 20mm;
         box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
@@ -136,6 +138,7 @@
         font-weight: 500;
     }
 
+    @media screen {.sp-report-preview {overflow:auto;justify-content:flex-start;}.a4-document {min-width:940px;}}
     /* Table Styles */
     .report-table {
         width: 100%;
@@ -150,10 +153,14 @@
         padding: 12px 6px;
         text-align: center;
         vertical-align: middle;
-        word-break: break-all;
+        word-break: normal;
+        overflow-wrap: anywhere;
+        white-space: normal;
     }
 
     .report-table th {
+        line-height:1.45;
+        font-size:12px;
         background-color: #f8f9fa !important;
         font-weight: 700;
         color: #212529;
@@ -180,6 +187,7 @@
         line-height: 1.4;
     }
 
+    @page {size:A4 landscape;margin:8mm;}
     /* Print optimization */
     @media print {
 
@@ -204,9 +212,11 @@
             box-shadow: none;
             margin: 0;
             width: 100% !important;
+            min-height:180mm;
             padding: 10mm;
         }
 
+        .report-signoff {position:static!important;margin-top:12mm;}
         body {
             background: white;
         }
@@ -256,15 +266,15 @@
             <table class="report-table">
                 <thead>
                     <tr>
-                        <th style="width: 100px;">식단일</th>
-                        <th style="width: 70px;">일자</th>
-                        <th style="width: 60px;">끼니</th>
-                        <th>식단(메뉴명)</th>
-                        <th style="width: 80px;">AI 예측 식수</th>
-                        <th>수동 예상 식수</th>
-                        <th>최종 확정 식수</th>
-                        <th style="width: 80px;">실제 식수</th>
-                        <th style="width: 80px;">오차율(%)</th>
+                        <th style="width:12%;">식단일</th>
+                        <th style="width:5%;">요일</th>
+                        <th style="width:6%;">끼니</th>
+                        <th style="width:29%;">식단(메뉴명)</th>
+                        <th style="width:8%;">AI 예측<br>식수</th>
+                        <th style="width:10%;">수동 예상<br>식수</th>
+                        <th style="width:10%;">최종 확정<br>식수</th>
+                        <th style="width:9%;">실제 식수</th>
+                        <th style="width:11%;">오차율(%)</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -285,7 +295,7 @@
                         <td style="font-weight: 600;">{{ item.predicted_count|default_if_none:"미생성" }}</td>
                         <td>{{ item.manual_count }}</td>
                         <td>{{ item.final_count|default_if_none:"미확정" }}</td>
-                        <td style="font-weight: 600;">{{ item.actual_count|default_if_none:"미입력" }}</td>
+                        <td style="font-weight: 600;">{{ item.actual_count|default_if_none:"미입력" }}{% if item.synthetic_actual %} (전시 예시){% endif %}</td>
                         <td
                             class="{% if item.error_rate > 0 %}error-up{% elif item.error_rate < 0 %}error-down{% else %}error-zero{% endif %}">
                             {% if item.error_rate != None %}
@@ -312,7 +322,7 @@
             </div>
 
             <div
-                style="position: absolute; bottom: 15mm; left: 0; width: 100%; text-align: center; font-size: 0.8rem; color: #888;">
+                class="report-signoff" style="position: absolute; bottom: 15mm; left: 0; width: 100%; text-align: center; font-size: 0.8rem; color: #888;">
             </div>
         </article>
     </div>

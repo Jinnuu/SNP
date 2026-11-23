@@ -63,7 +63,7 @@ def doc_menu_overview(request):
             if recipes.exists():
                 for recipe in recipes:
                     ing = recipe.ingredient
-                    req_amt = recipe.required_amount or Decimal("0")
+                    req_amt = recipe.required_amount
 
                     from procurement.workflow import convert
                     from django.core.exceptions import ValidationError
@@ -74,9 +74,9 @@ def doc_menu_overview(request):
                         total_qty_val = float(base_amount * headcount)
                     except ValidationError:
                         portion_g = "환산 확인 필요"
-                        total_qty_val = 0
+                        total_qty_val = None
 
-                    total_qty_str = f"{round(total_qty_val, 2)} {unit}"
+                    total_qty_str = f"{round(total_qty_val, 2)} {unit}" if total_qty_val is not None else "계산 불가 (기준량·단위 확인)"
 
                     ing_list.append({
                         "name": ing.name,

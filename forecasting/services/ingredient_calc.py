@@ -32,7 +32,7 @@ def _calculate(target_date,meal_type=None):
                     needed=convert(recipe.required_amount,recipe.unit or ing.unit,ing.unit)*count
                 except ValidationError as exc:
                     errors.extend(exc.messages);continue
-                item=result['items'].setdefault(ing.name,{'needed_amount':Decimal('0'),'total_needed':Decimal('0'),'current_stock':current_stock(ing),'safe_level':ing.safe_stock_level,'unit':ing.unit,'included_menus':[]})
+                item=result['items'].setdefault(ing.pk,{'ingredient_id':ing.pk,'name':ing.name,'needed_amount':Decimal('0'),'total_needed':Decimal('0'),'current_stock':current_stock(ing),'safe_level':ing.safe_stock_level,'unit':ing.unit,'included_menus':[]})
                 item['needed_amount']+=needed;item['total_needed']+=needed
                 if dm.menu.name not in item['included_menus']:item['included_menus'].append(dm.menu.name)
                 detail['ingredients'].append({'name':ing.name,'needed':needed,'unit':ing.unit})
@@ -41,6 +41,11 @@ def _calculate(target_date,meal_type=None):
     for item in result['items'].values():
         item['order_amount']=max(Decimal('0'),item['total_needed']+item['safe_level']-item['current_stock']) if item['total_needed']>0 else Decimal('0')
         result['has_shortage']|=item['order_amount']>0
+    # Keep legacy unique-name keys, but never combine separate ingredient IDs
+    # or add kg and pieces together when masters happen to share a display name.
+    from collections import Counter
+    names = Counter(item['name'] for item in result['items'].values())
+    result['items'] = {(item['name'] if names[item['name']] == 1 else f"{item['name']} [{item['unit']} · #{item['ingredient_id']}]"): item for item in result['items'].values()}
     if errors:
         result['error']=' / '.join(dict.fromkeys(errors))
     return result

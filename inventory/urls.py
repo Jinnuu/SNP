@@ -20,3 +20,6 @@ urlpatterns = [
 ]
 
 urlpatterns += [path("ingredients/<int:pk>/update/", views.ingredient_update, name="ingredient_update")]
+
+from .catalog_views import ingredient_delete
+urlpatterns += [path("ingredients/<int:pk>/delete/",ingredient_delete,name="ingredient_delete")]

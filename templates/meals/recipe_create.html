@@ -32,17 +32,15 @@
       </div>
     </div>
 
-    <form method="post" class="sp-form-grid">
+    <form method="post" class="sp-form-grid" id="recipe-editor-form">
       {% csrf_token %}
 
       <div class="sp-field">
-        <label>수정할 메뉴 선택</label>
-        <select name="menu_id" required>
-          <option value="">메뉴를 선택하세요...</option>
-          {% for menu in menus %}
-            <option value="{{ menu.id }}">{{ menu.name }}</option>
-          {% endfor %}
-        </select>
+        <label for="recipe-menu-search">수정할 메뉴 검색</label>
+        <input id="recipe-menu-search" type="search" placeholder="메뉴명 일부를 입력하세요" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="recipe-menu-results">
+        <input id="recipe-menu-id" type="hidden" name="menu_id">
+        <div id="recipe-menu-results" class="list-group" role="listbox" aria-label="메뉴 검색 결과"></div>
+        <p id="recipe-menu-status" role="status">검색 결과를 선택하면 저장된 재료와 기준량을 불러옵니다.</p>
       </div>
 
       <div class="sp-card-head" style="border-bottom:1px solid #d7dce5;margin-top:16px;">
@@ -93,7 +91,7 @@
       </div>
 
       <div class="sp-actions" style="justify-content:flex-start;">
-        <button type="submit" class="sp-btn primary">수정 내용 저장</button>
+        <button type="submit" id="recipe-save" class="sp-btn primary" disabled>수정 내용 저장</button>
         <a class="sp-btn" href="{% url 'meals:menu_list' %}">취소</a>
       </div>
     </form>
@@ -102,6 +100,7 @@
 {% endblock %}
 
 {% block extra_js %}
+{{ initial_menu|json_script:"recipe-initial-menu" }}
 
 <script>
 function closeIngredientResults(row) {
@@ -225,6 +224,36 @@ function removeRecipeRow(button) {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
+  const menuInput=document.getElementById('recipe-menu-search'), menuId=document.getElementById('recipe-menu-id'), results=document.getElementById('recipe-menu-results'), status=document.getElementById('recipe-menu-status'), save=document.getElementById('recipe-save'), container=document.getElementById('recipeRows');
+  const template=container.querySelector('.recipe-row').cloneNode(true);
+  let sequence=0,timer,dirty=false;
+  container.addEventListener('input',()=>{dirty=true;});
+  async function selectMenu(item) {
+    if(dirty && !confirm('입력 중인 재료를 다른 메뉴의 저장 내용으로 바꿀까요?'))return;
+    const token=++sequence;status.textContent='저장된 레시피를 불러오는 중입니다.';
+    try {
+      const url="{% url 'meals:get_menu_recipes_api' 0 %}".replace('/0/','/'+encodeURIComponent(item.id)+'/');
+      const response=await fetch(url,{credentials:'same-origin'});if(!response.ok)throw Error('load');const data=await response.json();if(token!==sequence)return;
+      container.replaceChildren();
+      for(const recipe of data.recipes||[]) {
+        const row=template.cloneNode(true);container.appendChild(row);bindIngredientSearch(row);
+        setIngredient(row,{id:recipe.ingredient_id,name:recipe.ingredient_name,unit:recipe.unit});
+        row.querySelector('[name="required_amount[]"]').value=recipe.required_amount===null?'':recipe.required_amount;
+      }
+      if(!container.children.length){const row=template.cloneNode(true);container.appendChild(row);bindIngredientSearch(row);}
+      menuInput.value=data.menu.name;menuId.value=data.menu.id;save.disabled=false;results.replaceChildren();menuInput.setAttribute('aria-expanded','false');dirty=false;
+      status.textContent=(data.recipes||[]).length+'개 재료를 불러왔습니다. 기준량 미입력 재료는 보완 후 저장하세요.';
+    }catch(error){status.textContent='레시피를 불러오지 못했습니다. 입력 내용은 보존했습니다. 다시 선택하세요.';}
+  }
+  menuInput.addEventListener('input',()=>{
+    menuId.value='';save.disabled=true;clearTimeout(timer);const q=menuInput.value.trim(),token=++sequence;results.replaceChildren();
+    if(!q){menuInput.setAttribute('aria-expanded','false');return;}
+    timer=setTimeout(async()=>{try{const response=await fetch("{% url 'meals:search_menus_api' %}?q="+encodeURIComponent(q),{credentials:'same-origin'});if(!response.ok)throw Error('search');const data=await response.json();if(token!==sequence)return;results.replaceChildren();for(const item of data.results||[]){const button=document.createElement('button');button.type='button';button.className='list-group-item list-group-item-action';button.setAttribute('role','option');button.textContent=item.name+(item.category?' / '+item.category:'');button.addEventListener('click',()=>selectMenu(item));results.appendChild(button);}menuInput.setAttribute('aria-expanded',results.children.length?'true':'false');if(!results.children.length)status.textContent='검색 결과가 없습니다.';}catch(error){status.textContent='메뉴 검색에 실패했습니다. 다시 입력하세요.';}},180);
+  });
+  menuInput.addEventListener('keydown',event=>{if(event.key==='ArrowDown'){event.preventDefault();results.querySelector('button')?.focus();}if(event.key==='Escape'){results.replaceChildren();menuInput.setAttribute('aria-expanded','false');}});
+  document.getElementById('recipe-editor-form').addEventListener('submit',event=>{if(!menuId.value){event.preventDefault();status.textContent='검색 결과에서 메뉴를 선택하세요.';menuInput.focus();}});
+  const initial=JSON.parse(document.getElementById('recipe-initial-menu').textContent||'null');if(initial)selectMenu(initial);
+
   document.querySelectorAll(".recipe-row").forEach(bindIngredientSearch);
 
   document.addEventListener("click", function (event) {

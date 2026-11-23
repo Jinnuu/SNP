@@ -69,3 +69,51 @@ class Announcement(models.Model):
     active = models.BooleanField(default=True)
     published_at = models.DateTimeField(auto_now_add=True)
     author = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
+
+
+class Organization(models.Model):
+    """Organization governance; never infer ownership of legacy business rows."""
+    class Kind(models.TextChoices):
+        FACILITY = 'FACILITY', '급식시설'
+        SUPPLIER = 'SUPPLIER', '공급업체'
+
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    name = models.CharField(max_length=100)
+    status = models.CharField(max_length=12, choices=[('PENDING', '확인 대기'), ('ACTIVE', '확인 완료'), ('SUSPENDED', '이용 정지')], default='PENDING')
+    supplier = models.OneToOneField('procurement.Supplier', null=True, blank=True, on_delete=models.PROTECT, related_name='organization')
+    requested_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name='requested_organizations')
+    revision = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+
+
+class OrganizationMembership(models.Model):
+    """One organization per login, independent from existing multi-role Groups."""
+    user = models.OneToOneField(User, on_delete=models.PROTECT, related_name='organization_membership')
+    organization = models.ForeignKey(Organization, on_delete=models.PROTECT, related_name='memberships')
+    requested_manager = models.BooleanField(default=False)
+    is_manager = models.BooleanField(default=False)
+    status = models.CharField(max_length=12, choices=[('PENDING', '소속 승인 대기'), ('ACTIVE', '소속 확인 완료'), ('REJECTED', '신청 거절'), ('SUSPENDED', '소속 정지')], default='PENDING')
+    reason = models.CharField(max_length=500, blank=True)
+    decision_note = models.CharField(max_length=500, blank=True)
+    reviewed_by = models.ForeignKey(User, null=True, on_delete=models.PROTECT, related_name='reviewed_organization_memberships')
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    revision = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class OrganizationInvitation(models.Model):
+    """Only a SHA256 digest is stored; invitations never grant administrator rights."""
+    organization = models.ForeignKey(Organization, on_delete=models.PROTECT, related_name='invitations')
+    token_digest = models.CharField(max_length=64, unique=True)
+    created_by = models.ForeignKey(User, on_delete=models.PROTECT)
+    expires_at = models.DateTimeField()
+    used_by = models.OneToOneField(User, null=True, blank=True, on_delete=models.PROTECT, related_name='organization_invitation')
+    revoked = models.BooleanField(default=False)
+
+
+class OrganizationScope(models.Model):
+    """Explicit single-facility deployment boundary until business tenancy migration."""
+    facility = models.OneToOneField(Organization, null=True, blank=True, on_delete=models.PROTECT)

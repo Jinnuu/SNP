@@ -1,0 +1,6 @@
+<nav class="meal-planning-tabs" aria-label="식단 등록 방식">
+
+<a href="{% url 'meals:weekly_mealplan_create' %}" {% if request.resolver_match.url_name == 'weekly_mealplan_create' %}aria-current="page"{% endif %}>주간 등록</a>
+<a href="{% url 'meals:monthly_mealplan_create' %}" {% if request.resolver_match.url_name == 'monthly_mealplan_create' %}aria-current="page"{% endif %}>월간 관리</a>
+<a href="{% url 'meals:mealplan_bulk_upload' %}" {% if request.resolver_match.url_name == 'mealplan_bulk_upload' %}aria-current="page"{% endif %}>파일 등록</a>
+</nav>

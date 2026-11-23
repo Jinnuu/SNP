@@ -73,10 +73,11 @@ def set_roles(user,names):
     for name in sorted(names):user.groups.add(Group.objects.get_or_create(name=PREFIX+name)[0])
 
 
-def register(user, signup_type="DIETITIAN"):
+def register(user, signup_type="DIETITIAN", *, force_pending=False):
     with transaction.atomic():
         user.rbac_managed=True
-        automatic = not public_signup_requires_approval()
+        from .rbac import preview_dietitian_auto_approval
+        automatic = (signup_type == 'DIETITIAN' and preview_dietitian_auto_approval()) or (not force_pending and not public_signup_requires_approval())
         user.account_state='ACTIVE' if automatic else 'PENDING'
         user.is_active=user.account_state=='ACTIVE'
         user.save();set_roles(user,{signup_type})
@@ -125,6 +126,15 @@ def change_access(actor,target_id,*,state=None,new_roles=None,revision=None,reas
             admins=[u for u in User.objects.filter(is_active=True) if is_main(u)]
             remains_admin=next_state=='ACTIVE' and ('MAIN_ADMIN' in desired or target.is_superuser)
             if is_main(target) and not remains_admin and len(admins)<=1:raise AccessRejected('마지막 활성 시스템 관리자를 보호해야 합니다.',code='last_admin')
+            from .models import OrganizationMembership
+            org_member = OrganizationMembership.objects.filter(user=target, is_manager=True, status='ACTIVE').first()
+            if org_member and next_state != 'ACTIVE':
+                if not is_main(actor):
+                    raise AccessRejected('조직 관리자 계정 상태는 최고관리자만 변경할 수 있습니다.', code='organization_manager')
+                remaining = OrganizationMembership.objects.filter(organization=org_member.organization,
+                    is_manager=True, status='ACTIVE', user__is_active=True, user__account_state='ACTIVE').exclude(user=target)
+                if not remaining.exists():
+                    raise AccessRejected('마지막 활성 조직 관리자는 먼저 후임자를 승인해야 합니다.', code='last_organization_manager')
             target.account_state=next_state;target.is_active=next_state=='ACTIVE';target.rbac_managed=True;target.access_revision+=1
             target.save(update_fields=['account_state','is_active','rbac_managed','access_revision'])
             if new_roles is not None or not was_managed:set_roles(target,desired)

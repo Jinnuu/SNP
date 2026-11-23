@@ -32,3 +32,6 @@ urlpatterns += [
     path('manage/requests/<int:pk>/review/', request_views.review, name='account_admin_review'),
 ]
 urlpatterns += [path('manage/dashboard/', request_views.dashboard, name='account_admin_dashboard')]
+
+from . import organization_views
+urlpatterns += [path("organizations/", organization_views.home, name="organization_home"), path("organizations/<int:pk>/", organization_views.detail, name="organization_detail")]

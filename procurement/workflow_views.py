@@ -10,7 +10,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Sum, Q
+from django.db.models import Sum, Q, Max, Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
@@ -20,10 +20,11 @@ from inventory.models import Ingredient, IngredientCategory, InventoryLog, Suppl
 from meals.models import DietPlan, Menu, Recipe
 from accounts.supplier_identity import eligible_order_accounts
 from accounts.access_service import protect_supplier_target, supplier_account_change
+from .templatetags.qty_tags import qty
 from .models import ProcurementPlan, GoodsInspection, PurchaseOrder, OrderItem, DeliveryReceipt
 from .workflow import (build_preview, create_plan, confirm_orders, inspect_item, record_inventory,
                        save_headcount, invalidate_plans, current_stock)
-from .workflow_forms import (HeadcountForm, PreviewForm, SpecificationForm, SupplierForm,
+from .workflow_forms import (DailyHeadcountForm, ordered_diet_plans, HeadcountForm, PreviewForm, SpecificationForm, SupplierForm,
                              CategoryForm, InspectionForm, TransactionForm, RecipeDetailForm)
 
 
@@ -48,22 +49,53 @@ def hub(request):
 @login_required
 @require_http_methods(['GET', 'POST'])
 def headcounts(request):
-    headcount=HeadcountForm(request.POST or None)
-    if request.method=='POST' and headcount.is_valid():
+    from django.urls import reverse
+    from .workflow import confirm_daily_headcounts
+    selected_date=request.GET.get('date','')
+    selected_meal=request.GET.get('meal_type','')
+    invalid=False
+    try:
+        day=date.fromisoformat(request.POST.get('day','')) if request.method=='POST' and request.POST.get('action')=='confirm_day' else date.fromisoformat(selected_date) if selected_date else timezone.localdate()
+        if selected_meal and selected_meal not in ['조식','중식','석식','기타']:raise ValueError()
+    except ValueError:
+        messages.error(request,'날짜와 식사 구분을 확인하세요.')
+        day=timezone.localdate();invalid=True
+    plans=ordered_diet_plans()
+    if selected_date:plans=plans.filter(target_date=day)
+    if selected_meal:plans=plans.filter(meal_type=selected_meal)
+    if invalid:plans=plans.none()
+    displayed=list(plans.order_by('-target_date','_meal_order','pk')[:90])
+    predictions={(p.prediction_date,p.meal_type):p for p in AttendancePrediction.objects.current().filter(prediction_date__in={p.target_date for p in displayed})}
+    mealkeys={'조식':'breakfast','중식':'lunch','석식':'dinner'}
+    rows=[{'plan':p,'prediction':predictions.get((p.target_date,mealkeys.get(p.meal_type)))}for p in displayed]
+    initial={};suggestion=None
+    selected=plans.filter(pk=request.GET.get('plan')).first() if request.GET.get('plan','').isdigit() else None
+    selected=selected or (displayed[0]if displayed else None)
+    if selected:
+        suggestion=AttendancePrediction.objects.current().filter(prediction_date=selected.target_date,meal_type=mealkeys.get(selected.meal_type)).first()
+        initial={'plan':selected.pk,'manual':suggestion.predicted_count if suggestion else selected.headcount,'final':selected.final_headcount}
+    daily_plans=list(ordered_diet_plans().filter(target_date=day).order_by('_meal_order','pk')) if not invalid else []
+    daily_post=request.method=='POST'and request.POST.get('action')=='confirm_day'
+    day_predictions = {p.meal_type: p.predicted_count for p in AttendancePrediction.objects.current().filter(prediction_date=day)}
+    proposals = {p.pk: day_predictions[mealkeys[p.meal_type]] for p in daily_plans if mealkeys.get(p.meal_type) in day_predictions and (request.GET.get('use_ai') == '1' or (p.final_headcount is None and p.headcount == 0))}
+    day_form=DailyHeadcountForm(request.POST if daily_post else None,plans=daily_plans,day=day,proposals=proposals)
+    headcount=HeadcountForm(request.POST if request.method=='POST'and not daily_post else None,initial=initial)
+    if daily_post and not invalid and day_form.is_valid():
+        values={p.pk:(day_form.cleaned_data[f'manual_{p.pk}'],day_form.cleaned_data[f'final_{p.pk}'])for p in daily_plans}
+        try:
+            confirm_daily_headcounts(day_form.cleaned_data['day'],values)
+            messages.success(request,'등록된 하루 식사의 최종 인원을 함께 확정했습니다. 변경된 발주예정서를 재검토하세요.')
+            return redirect(reverse('procurement:workflow_headcounts')+'?date='+str(day))
+        except ValidationError as exc:_errors(day_form,exc)
+    elif request.method=='POST'and not daily_post and headcount.is_valid():
         data=headcount.cleaned_data
         try:
             save_headcount(data['plan'].pk,data['manual'],data['final'] if data['confirm'] else None)
             messages.success(request,'식수를 저장했습니다. 변경된 발주예정서는 다시 생성하세요.')
             return redirect('procurement:workflow_headcounts')
-        except ValidationError as exc:
-            _errors(headcount,exc)
-    rows=[]
-    plans=DietPlan.objects.all().order_by('-target_date','meal_type')[:90]
-    for plan in plans:
-        key={'조식':'breakfast','중식':'lunch','석식':'dinner'}.get(plan.meal_type)
-        prediction=AttendancePrediction.objects.current().filter(prediction_date=plan.target_date,meal_type=key).first()
-        rows.append({'plan':plan,'prediction':prediction})
-    return render(request,'workflow/headcounts.html',{'form':headcount,'rows':rows})
+        except ValidationError as exc:_errors(headcount,exc)
+    return render(request,'workflow/headcounts.html',{'form':headcount,'rows':rows,'day_form':day_form,'daily_date':day,'daily_plans':daily_plans,'selected_date':selected_date,'selected_meal':selected_meal,'suggestion':suggestion,'selected_plan':selected,'daily_prediction_total':sum(day_predictions[mealkeys[p.meal_type]] for p in daily_plans if mealkeys.get(p.meal_type) in day_predictions),'daily_prediction_meals':sum(mealkeys.get(p.meal_type) in day_predictions for p in daily_plans),'daily_manual_total':sum(p.headcount for p in daily_plans),'daily_final_total':sum(p.final_headcount or 0 for p in daily_plans),'daily_final_meals':sum(p.final_headcount is not None for p in daily_plans)})
+
 
 
 @login_required
@@ -114,12 +146,35 @@ def plan_detail(request,pk):
 
 @login_required
 def inspections(request):
-    orders=PurchaseOrder.objects.prefetch_related('items__ingredient','items__inspection').select_related('supplier').order_by('supplier__name','id')
+    if request.method=='POST':
+        from accounts.rbac import can
+        from django.core.exceptions import PermissionDenied
+        from django import forms
+        from .workflow import inspect_selected_items
+        if not can(request.user,'inspection.write'):
+            raise PermissionDenied('검수 확정 권한이 없습니다.')
+        expiry=forms.DateField(required=False)
+        try:
+            if request.POST.get('action')!='quick_bulk' or request.POST.get('confirm_full_acceptance')!='1':
+                raise ValidationError('전량 납품·정상 확인 후 일괄 검수를 실행하세요.')
+            expiration=expiry.clean(request.POST.get('expiration'))
+            result=inspect_selected_items(request.user,request.POST.getlist('selected_items'),expiration)
+            messages.success(request,f'{len(result)}개 품목 일괄 검수 완료. 전량 합격 입고를 반영했습니다.')
+        except ValidationError as exc:
+            messages.error(request,' / '.join(exc.messages)+' 선택 품목은 모두 저장되지 않았습니다.')
+        from urllib.parse import urlencode
+        from django.urls import reverse
+        params={key:request.GET[key] for key in ['date','supplier'] if request.GET.get(key)}
+        return redirect(reverse('procurement:workflow_inspections')+('?' + urlencode(params) if params else ''))
+    items=OrderItem.objects.select_related('ingredient','inspection').annotate(last_round_inspected_at=Max('batch_lines__receipt__inspected_at'))
+    orders=PurchaseOrder.objects.prefetch_related(Prefetch('items',queryset=items)).select_related('supplier','fulfillment').order_by('supplier__name','id')
     target=request.GET.get('date','')
     if target:
         try:
             selected_date=date.fromisoformat(target)
+            items=items.filter(target_date=selected_date)
             orders=orders.filter(items__target_date=selected_date).distinct()
+            orders=orders.prefetch_related(None).prefetch_related(Prefetch('items',queryset=items))
         except ValueError:
             messages.error(request,'검수 대상 날짜가 올바르지 않습니다.')
             orders=orders.none()
@@ -127,10 +182,17 @@ def inspections(request):
     if supplier:
         orders=orders.filter(supplier_id=int(supplier)) if supplier.isdigit() else orders.none()
     from .deliveries import progress
+    inspection_rows=[]
     for order in orders:
         for item in order.items.all():
+            item.quick_inspection_available=(not getattr(item,'inspection',None) and not item.batch_lines.exists() and not order.needs_review and order.status!='완료' and bool(item.spec_snapshot or item.ingredient.spec))
             item.delivery_progress=progress(item)
-    return render(request,'workflow/inspections.html',{'orders':orders,'target_date':target,'suppliers':get_user_model().objects.filter(purchase_orders__isnull=False).distinct().order_by('name')})
+            item.latest_inspected_at=item.last_round_inspected_at or getattr(getattr(item,'inspection',None),'inspected_at',None)
+            inspection_rows.append({'order':order,'item':item})
+    inspection_rows.sort(key=lambda row:(row['item'].latest_inspected_at is not None,
+        -(row['item'].target_date or timezone.localdate(row['order'].created_at)).toordinal(),
+        row['order'].supplier.name,row['order'].pk,row['item'].pk))
+    return render(request,'workflow/inspections.html',{'orders':orders,'inspection_rows':inspection_rows,'target_date':target,'selected_supplier':supplier,'suppliers':get_user_model().objects.filter(purchase_orders__isnull=False).distinct().order_by('name')})
 
 
 @login_required
@@ -139,9 +201,9 @@ def inspection(request,pk):
     if item.batch_lines.exists():
         return redirect('procurement:delivery_order',pk=item.purchase_order_id)
     existing=GoodsInspection.objects.filter(order_item=item).first()
-    initial={'delivered':item.required_qty,'accepted':item.required_qty,'specification':item.spec_snapshot or item.ingredient.spec or ''}
+    initial={'delivered':qty(item.required_qty),'accepted':qty(item.required_qty),'specification':item.spec_snapshot or item.ingredient.spec or ''}
     if existing:
-        initial.update(delivered=existing.delivered_qty,accepted=existing.accepted_qty,specification=existing.specification,notes=existing.notes,condition=existing.condition,expiration=existing.expiration_date)
+        initial.update(delivered=qty(existing.delivered_qty),accepted=qty(existing.accepted_qty),specification=existing.specification,notes=existing.notes,condition=existing.condition,expiration=existing.expiration_date)
     form=InspectionForm(request.POST or None,initial=initial)
     if request.method=='POST' and form.is_valid():
         try:
@@ -150,7 +212,7 @@ def inspection(request,pk):
             return redirect('procurement:workflow_inspections')
         except ValidationError as exc:
             _errors(form,exc)
-    return render(request,'workflow/form.html',{'title':f'급식물품 검수 기록 · {item.ingredient.name} ({item.ingredient.unit})','form':form,'inspection':existing,'supplier_fulfillment':getattr(item.purchase_order,'fulfillment',None),'supplier_delivery':getattr(item,'delivery_plan',None),'supplier_base_unit':item.ingredient.unit})
+    return render(request,'workflow/form.html',{'title':f'급식물품 검수 기록 · {item.ingredient.name} ({item.ingredient.unit})','form':form,'inspection':existing,'supplier_fulfillment':getattr(item.purchase_order,'fulfillment',None),'supplier_delivery':getattr(item,'delivery_plan',None),'supplier_base_unit':item.ingredient.unit,'order_date':item.purchase_order.created_at,'requested_date':item.target_date,'inspected_at':existing.inspected_at if existing else None})
 
 
 @login_required
@@ -164,7 +226,16 @@ def stock_transaction(request):
             return redirect('procurement:workflow_ledger')
         except ValidationError as exc:
             _errors(form,exc)
-    return render(request,'workflow/form.html',{'title':'선입고·사용·재고 조정 (기준 단위)','form':form})
+    from meals.release_patch_views import _build_deduct_preview
+    try:
+        selected_day=date.fromisoformat(request.GET.get('date') or str(timezone.localdate()))
+        selected_meal=request.GET.get('meal_type','')
+        if selected_meal and selected_meal not in ['조식','중식','석식']:raise ValueError()
+    except ValueError:
+        selected_day=timezone.localdate();selected_meal=''
+        messages.error(request,'날짜와 식사 구분을 확인하세요.')
+    rows,plan_rows,warnings=_build_deduct_preview(selected_day,selected_meal or None)
+    return render(request,'workflow/stock_transaction.html',{'title':'식단 기반 입고·사용 등록','form':form,'target_date':selected_day,'meal_type':selected_meal,'rows':rows,'plan_rows':plan_rows,'warnings':warnings})
 
 
 def _can_manage(user):
@@ -262,18 +333,41 @@ def ledger(request):
         if end<start or (end-start).days>366:raise ValueError()
     except ValueError:
         messages.error(request,'올바른 조회 기간을 입력하세요.');start=timezone.localdate();end=start+timedelta(days=6)
+    query=request.GET.get('q','').strip()
+    category=request.GET.get('category','').strip()
+    scope=request.GET.get('scope','activity')
+    if scope not in ['activity','stock','all']:scope='activity'
+    sort=request.GET.get('sort','recent')
+    if sort not in ['recent','name','category']:sort='recent'
+    ingredients=Ingredient.objects.select_related('supplier').all()
+    if query:ingredients=ingredients.filter(Q(name__icontains=query)|Q(spec__icontains=query)|Q(supplier__name__icontains=query))
+    if category:ingredients=ingredients.filter(category=category)
+    def aggregate(logs):
+        totals=defaultdict(lambda:defaultdict(lambda:Decimal('0')));recent={}
+        for result in logs.values('ingredient_id','log_type').annotate(qty=Sum('quantity'),last=Max('transaction_date')):
+            totals[result['ingredient_id']][result['log_type']]=result['qty']
+            value=result['last'];old=recent.get(result['ingredient_id'])
+            if value and (old is None or value>old):recent[result['ingredient_id']]=value
+        return totals,recent
+    opening,_=aggregate(InventoryLog.objects.filter(transaction_date__date__lt=start))
+    inside,recent=aggregate(InventoryLog.objects.filter(transaction_date__date__range=(start,end)))
+    ordered={}
+    for result in OrderItem.objects.filter(purchase_order__created_at__date__range=(start,end)).values('ingredient_id').annotate(last=Max('purchase_order__created_at')):
+        ordered[result['ingredient_id']]=result['last']
     rows=[]
-    for ing in Ingredient.objects.select_related('supplier').order_by('category','name'):
-        def total(qs):
-            result=defaultdict(lambda:Decimal('0'))
-            for row in qs.values('log_type').annotate(qty=Sum('quantity')):result[row['log_type']]=row['qty']
-            return result
-        opening=total(InventoryLog.objects.filter(ingredient=ing,transaction_date__date__lt=start))
-        inside=total(InventoryLog.objects.filter(ingredient=ing,transaction_date__date__range=(start,end)))
-        initial=opening['입고']-opening['출고']-opening['폐기']+opening['조정']
-        closing=initial+inside['입고']-inside['출고']-inside['폐기']+inside['조정']
-        rows.append({'ingredient':ing,'opening':initial,'incoming':inside['입고'],'outgoing':inside['출고'],'waste':inside['폐기'],'adjustment':inside['조정'],'closing':closing,'warning':closing<0})
-    return render(request,'workflow/ledger.html',{'rows':rows,'start':start,'end':end,'lots':StockLot.objects.select_related('incoming_log__ingredient').filter(remaining_quantity__gt=0).order_by('incoming_log__transaction_date')})
+    for ing in ingredients:
+        before=opening[ing.pk];current=inside[ing.pk]
+        initial=before['입고']-before['출고']-before['폐기']+before['조정']
+        closing=initial+current['입고']-current['출고']-current['폐기']+current['조정']
+        if scope=='activity' and ing.pk not in recent and ing.pk not in ordered:continue
+        if scope=='stock' and closing==0:continue
+        if request.GET.get('include_zero')!='1' and not any([initial,closing,*current.values()]) and ing.pk not in ordered:continue
+        last=max([value for value in [recent.get(ing.pk),ordered.get(ing.pk)] if value],default=None)
+        rows.append({'ingredient':ing,'opening':initial,'incoming':current['입고'],'outgoing':current['출고'],'waste':current['폐기'],'adjustment':current['조정'],'closing':closing,'warning':closing<0,'recent':last,'new_order':ing.pk in ordered})
+    if sort=='recent':rows.sort(key=lambda row:(-(row['recent'].timestamp() if row['recent'] else 0),row['ingredient'].name,row['ingredient'].pk))
+    else:rows.sort(key=lambda row:((row['ingredient'].category or '') if sort=='category' else '',row['ingredient'].name,row['ingredient'].pk))
+    lots=StockLot.objects.select_related('incoming_log__ingredient').filter(remaining_quantity__gt=0,incoming_log__ingredient_id__in=[row['ingredient'].pk for row in rows]).order_by('incoming_log__transaction_date')
+    return render(request,'workflow/ledger.html',{'rows':rows,'start':start,'end':end,'lots':lots,'q':query,'category':category,'categories':Ingredient.objects.exclude(category__isnull=True).exclude(category='').values_list('category',flat=True).distinct().order_by('category'),'scope':scope,'sort':sort,'include_zero':request.GET.get('include_zero')=='1','show_adjustment':any(row['adjustment']!=0 for row in rows)})
 
 
 @login_required
@@ -298,3 +392,82 @@ def settlement(request):
         incomplete=sum(1 for item in items if progress(item)['remaining']>0)
         rows.append({'supplier':supplier,'ordered_amount':ordered,'inspected_amount':inspected_value,'uninspected':incomplete})
     return render(request,'workflow/settlement.html',{'rows':rows,'start':start,'end':end,'suppliers':eligible_order_accounts().filter(role='SUPPLIER').order_by('name')})
+
+
+@login_required
+@require_http_methods(['GET','POST'])
+def bulk_inspection(request, pk):
+    from accounts.rbac import can
+    from django.core.exceptions import PermissionDenied
+    from django.http import HttpResponseBadRequest
+    from .workflow import inspect_items
+    if not can(request.user,'inspection.write' if request.method=='POST' else 'inspection.read'):
+        raise PermissionDenied('검수 권한이 없습니다.')
+    order=get_object_or_404(PurchaseOrder.objects.select_related('supplier'),pk=pk)
+    selected=request.POST.getlist('selected_items') if request.method=='POST' else []
+    if len(selected)>100 or len(set(selected))!=len(selected) or any(not value.isdigit() for value in selected):
+        return HttpResponseBadRequest('품목 선택값을 확인하세요. 한 번에 최대100개입니다.')
+    if request.method=='POST' and selected:
+        items=list(order.items.filter(pk__in=selected).select_related('ingredient').order_by('pk'))
+        if len(items)!=len(selected):
+            return HttpResponseBadRequest('해당 발주의 품목만 선택하세요.')
+    else:
+        items=list(order.items.filter(inspection__isnull=True,batch_lines__isnull=True).select_related('ingredient').distinct().order_by('pk')[:100])
+    rows=[];payload=[];valid=True
+    for item in items:
+        initial={'delivered':qty(item.required_qty),'accepted':qty(item.required_qty),'condition':'정상','specification':item.spec_snapshot or item.ingredient.spec or ''}
+        form=InspectionForm(request.POST if request.method=='POST' and selected else None,prefix=f'item-{item.pk}',initial=initial)
+        rows.append({'item':item,'form':form,'selected':str(item.pk) in selected})
+        if request.method=='POST':
+            if form.is_valid():payload.append(dict(form.cleaned_data,item_id=item.pk))
+            else:valid=False
+    error=''
+    if request.method=='POST':
+        if not selected:error='검수할 품목을 선택하세요.'
+        elif valid:
+            try:
+                inspect_items(order.pk,request.user,payload)
+                messages.success(request,f'{len(payload)}개 품목 검수 완료. 합격량만 입고 반영했습니다.')
+                return redirect('procurement:workflow_inspections')
+            except ValidationError as exc:error=' / '.join(exc.messages)
+    return render(request,'workflow/bulk_inspection.html',{'order':order,'rows':rows,'bulk_error':error})
+
+
+@login_required
+@require_http_methods(['POST'])
+def smart_headcounts(request):
+    from accounts.rbac import can
+    from django.core.exceptions import PermissionDenied
+    from .workflow_forms import SmartHeadcountForm
+    from urllib.parse import urlencode
+    from django.urls import reverse
+    if not can(request.user,'forecast.write'):raise PermissionDenied('식수 입력·확정 권한이 없습니다.')
+    query={key:request.POST.get(key,'') for key in ['start_date','end_date']}
+    days=request.POST.getlist('days')
+    if days:query['days']=days
+    redirect_url=reverse('procurement:order_from_mealplan')+'?'+urlencode(query,doseq=True)
+    try:
+        start=date.fromisoformat(query['start_date']);end=date.fromisoformat(query['end_date'])
+        preview=build_preview(start,end,days or None)
+        plans=list(DietPlan.objects.filter(pk__in=preview['meal_ids']).order_by('target_date','pk'))
+        if not plans:raise ValidationError('선택한 주문일에 연결된 식단이 없습니다.')
+        if request.POST.get('action')!='confirm':raise ValidationError('입력 화면이 변경되었습니다. 최종 발주 기준 인원만 확정하세요.')
+        form=SmartHeadcountForm(request.POST,plans=plans,confirm=True)
+        if not form.is_valid():raise ValidationError('최종 발주 기준 인원을 모두 0~1,000,000 정수로 입력하세요.')
+        with transaction.atomic():
+            locked=list(DietPlan.objects.select_for_update().filter(pk__in=[p.pk for p in plans]).order_by('pk'))
+            changed=[]
+            for plan in locked:
+                final=form.cleaned_data[f'final_{plan.pk}']
+                if plan.is_served:
+                    if final!=plan.final_headcount:raise ValidationError('사용 완료된 식단의 인원은 변경할 수 없습니다.')
+                    continue
+                # Legacy expert values remain stored unchanged, even if posted by an old client.
+                save_headcount(plan.pk,plan.headcount,final)
+                changed.append(plan.pk)
+            from accounts.access_service import audit
+            audit(request.user,None,'headcount.smart_confirmed',after={'meal_ids':changed,'input_origin':'dietitian_final_confirmation','legacy_estimates_preserved':True})
+        messages.success(request,'발주 기준 인원을 확정했습니다. 발주 수량을 다시 계산했습니다.')
+    except (ValidationError,ValueError) as exc:
+        messages.error(request,' / '.join(exc.messages) if isinstance(exc,ValidationError) else '조회 날짜를 확인하세요.')
+    return redirect(redirect_url)

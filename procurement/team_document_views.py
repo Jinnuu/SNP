@@ -157,7 +157,7 @@ def doc_cooking_instruction(request):
             if row.get('package') is not None:
                 total += f" ({row['package_display']} {row['package_unit']} 사용분)"
             menus.setdefault(row['menu'], []).append({'name':row['ingredient'], 'total_qty':total,
-                'remark':' / '.join(filter(None,[row.get('notes'),row.get('remark'),row.get('specification')]))})
+                'remark':row.get('remark') or ''})
         menu_rows=[{'name':name,'rowspan':len(rows),'ingredients':rows} for name,rows in menus.items()]
         documents.append({'date_str':str(plan.target_date), 'target_date':str(plan.target_date),
             'meal_type':plan.meal_type, 'headcount':sheet['headcount'] if sheet['confirmed'] else '미확정',

@@ -1,0 +1,110 @@
+--- a/meals/release_patch_views.py
++++ b/meals/release_patch_views.py
+@@ -46,7 +46,11 @@
+ 
+ 
+ def _read_recipe_excel(upload_file):
+-    raw = pd.read_excel(upload_file, header=None, dtype=object)
++    if upload_file.name.lower().endswith('.csv'):
++        from .upload_tables import recipe_csv_rows
++        raw=pd.DataFrame(recipe_csv_rows(upload_file),dtype=object)
++    else:
++        raw = pd.read_excel(upload_file, header=None, dtype=object)
+     header_idx = _find_header_row(raw, ["메뉴명", "식재료명", "재료명", "품목명"])
+ 
+     if header_idx is None:
+@@ -71,8 +75,8 @@
+             messages.error(request, "업로드할 엑셀 파일을 선택해주세요.")
+             return redirect("meals:recipe_upload_page")
+ 
+-        if not upload_file.name.lower().endswith((".xlsx", ".xls")):
+-            messages.error(request, "엑셀 파일(.xlsx, .xls)만 업로드할 수 있습니다.")
++        if not upload_file.name.lower().endswith((".xlsx", ".xls", ".csv")):
++            messages.error(request, "XLSX/XLS 또는 기존 레시피 열 형식의 CSV를 등록하세요.")
+             return redirect("meals:recipe_upload_page")
+ 
+         alias = {
+--- a/meals/recipe_file_views.py
++++ b/meals/recipe_file_views.py
+@@ -135,15 +135,22 @@
+             status=400,
+         )
+ 
+-    if not excel_file.name.lower().endswith((".xlsx", ".xlsm", ".xltx", ".xltm")):
++    if not excel_file.name.lower().endswith((".xlsx", ".xlsm", ".xltx", ".xltm", ".csv")):
+         return JsonResponse(
+-            {"ok": False, "message": "현재는 .xlsx 계열 엑셀 파일만 지원합니다."},
++            {"ok": False, "message": "XLSX 계열 또는 기존 레시피 열 형식의 CSV를 지원합니다."},
+             status=400,
+         )
+ 
+     try:
+-        workbook = openpyxl.load_workbook(excel_file, data_only=True)
+-        sheet = workbook.active
++        if excel_file.name.lower().endswith('.csv'):
++            from .upload_tables import recipe_csv_rows
++            workbook=openpyxl.Workbook();sheet=workbook.active
++            for row in recipe_csv_rows(excel_file):
++                sheet.append(row)
++                for cell in sheet[sheet.max_row]:cell.data_type='s'
++        else:
++            workbook = openpyxl.load_workbook(excel_file, data_only=True)
++            sheet = workbook.active
+     except Exception as exc:
+         return JsonResponse(
+             {"ok": False, "message": f"엑셀 파일을 읽을 수 없습니다: {exc}"},
+--- a/templates/meals/recipe_upload.html
++++ b/templates/meals/recipe_upload.html
+@@ -1,7 +1,7 @@
+ {% extends "base.html" %}
+ {% load static %}
+ 
+-{% block title %}레시피 엑셀 업로드 | SNP{% endblock %}
++{% block title %}레시피 파일 등록 | SNP{% endblock %}
+ 
+ {% block extra_css %}
+ <link rel="stylesheet" href="{% static 'css/sprint7_release_patch.css' %}?v=recipe-deduct-final-v2">
+@@ -12,7 +12,7 @@
+   <section class="sp-release-hero">
+     <div>
+       <p class="sp-release-kicker">Recipe Excel Upload</p>
+-      <h1>레시피 엑셀 업로드</h1>
++      <h1>레시피 파일 등록</h1>
+       <p>메뉴명, 카테고리, 식재료명, 1인 사용량, 단위를 검증하여 레시피를 일괄 등록합니다.</p>
+     </div>
+     <div class="sp-release-actions">
+@@ -32,9 +32,9 @@
+       </div>
+ 
+       <div class="sp-upload-box">
+-        <label for="file">레시피 엑셀 파일</label>
+-        <input id="file" type="file" name="file" accept=".xlsx,.xls" required>
+-        <p>권장 컬럼: 메뉴명, 카테고리, 식재료명, 사용량, 단위</p>
++        <label for="file">레시피 XLSX/XLS/CSV 파일</label>
++        <input id="file" type="file" name="file" accept=".xlsx,.xls,.csv" required>
++        <p>CSV/엑셀 공통 열: 메뉴명, 카테고리, 식재료명, 사용량, 단위. CSV는 UTF-8 또는 CP949, 한 행에 재료 하나를 작성하세요.</p>
+       </div>
+ 
+       <div class="sp-release-submit">
+--- /dev/null
++++ b/meals/upload_tables.py
+@@ -0,0 +1,19 @@
++"""Bounded CSV reading for the existing long-form recipe column contract."""
++import csv
++import io
++
++
++def recipe_csv_rows(upload):
++    raw=upload.read(2*1024*1024+1)
++    if len(raw)>2*1024*1024:raise ValueError('CSV는 2MB 이하로 등록하세요.')
++    for encoding in ['utf-8-sig','cp949']:
++        try:
++            text=raw.decode(encoding)
++            break
++        except UnicodeDecodeError:continue
++    else:raise ValueError('CSV를 UTF-8 또는 CP949 인코딩으로 저장하세요.')
++    rows=[]
++    for row in csv.reader(io.StringIO(text)):
++        if len(rows)>=10000 or len(row)>64:raise ValueError('CSV는 10,000행·64열 이하로 등록하세요.')
++        rows.append(row)
++    return rows

@@ -8,6 +8,8 @@ def allowed_workspaces(user):
     options = []
     if can(user, 'accounts.manage'):
         options.append(('최고관리자' if is_main(user) else '운영 관리자', 'account_admin_dashboard'))
+    if can(user, 'organization.read'):
+        options.append(('조직·소속 관리', 'organization_home'))
     if user.role == 'SUPPLIER' and can(user, 'portal.read'):
         options.append(('공급업체 수주·납품', 'procurement:portal_home'))
     if can(user, 'meals.write'):

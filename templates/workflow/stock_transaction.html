@@ -1,0 +1,15 @@
+{% extends 'workflow/base.html' %}{% load qty_tags access_tags %}
+{% block title %}식단 기반 입고·사용 등록{% endblock %}
+{% block content %}
+<h1>식단 기반 입고·사용 등록</h1><p>식단과 최종 확정 인원으로 필요한 재료를 계산합니다. 확인 없이 재고를 자동 변경하지 않습니다.</p>
+<form method="get" class="card p-3"><label for="smart-date">급식일</label><input id="smart-date" type="date" name="date" value="{{ target_date|date:'Y-m-d' }}"><label for="smart-meal">식사</label><select id="smart-meal" name="meal_type"><option value="">전체</option><option {% if meal_type == '조식' %}selected{% endif %}>조식</option><option {% if meal_type == '중식' %}selected{% endif %}>중식</option><option {% if meal_type == '석식' %}selected{% endif %}>석식</option></select><button>식단 기반 수량 계산</button></form>
+<p><a href="{% url 'procurement:workflow_headcounts' %}?date={{ target_date|date:'Y-m-d' }}">식수 확인·확정</a> · <a href="{% url 'procurement:workflow_inspections' %}">주문 납품·검수 입고</a> · <a href="{% url 'procurement:workflow_ledger' %}?start_date={{ target_date|date:'Y-m-d' }}">수불현황</a></p>
+{% for item in plan_rows %}<p>{{ item.plan.meal_type }} · 사용 계산 인원 {{ item.headcount }}명 · {% for menu in item.menus %}{{ menu.name }} {% endfor %}</p>{% endfor %}
+{% for warning in warnings %}<p role="alert">{{ warning }}</p>{% endfor %}
+<div class="table-responsive"><table class="table"><thead><tr><th>식재료</th><th>기준 단위</th><th>현재고</th><th>식단 필요량</th><th>사용 후 예상</th><th>입고 입력</th></tr></thead><tbody>{% for row in rows %}<tr><td>{{ row.ingredient.name }}</td><td>{{ row.ingredient.unit }}</td><td>{{ row.current_stock|qty }}</td><td>{{ row.deduct_qty|qty }}</td><td>{{ row.after_stock|qty }}</td><td>{% if 'inventory.write' in snp_caps %}<button type="button" class="smart-prefill" data-ingredient="{{ row.ingredient.pk }}" data-amount="{{ row.deduct_qty }}">필요량으로 선입고 입력</button>{% endif %}</td></tr>{% empty %}<tr><td colspan="6">날짜·식수·레시피를 확인하세요.</td></tr>{% endfor %}</tbody></table></div>
+{% if 'inventory.write' in snp_caps %}<form method="post" action="{% url 'meals:deduct_inventory' %}">{% csrf_token %}<input type="hidden" name="target_date" value="{{ target_date|date:'Y-m-d' }}"><input type="hidden" name="meal_type" value="{{ meal_type }}"><input type="hidden" name="confirm" value="1"><button class="btn btn-primary" {% if warnings or not rows %}disabled{% endif %}>계산된 재료 사용 확정</button></form>
+<details id="manual-transaction"><summary>선입고·실제 사용량·폐기·조정 직접 등록</summary><p>위 버튼은 입력란만 채웁니다. 실제 받은 수량과 일시를 확인한 뒤 저장하세요. 주문 물품은 검수 화면에서 합격량을 입고해 중복 입고를 피하세요.</p><form method="post" class="card p-3">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary">재고 거래 저장</button></form></details>{% endif %}
+{% endblock %}
+{% block extra_js %}<script>
+document.querySelectorAll('.smart-prefill').forEach(button=>button.addEventListener('click',()=>{const details=document.getElementById('manual-transaction');details.open=true;document.getElementById('id_ingredient').value=button.dataset.ingredient;document.getElementById('id_amount').value=button.dataset.amount;document.getElementById('id_kind').value='입고';document.getElementById('id_amount').focus();}));
+</script>{% endblock %}

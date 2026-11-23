@@ -1,0 +1,26 @@
+{% extends 'workflow/base.html' %}{% load qty_tags %}
+{% block title %}일괄 검수{% endblock %}
+{% block content %}
+<h1>발주 #{{ order.pk }} · {{ order.supplier.name }} 일괄 검수</h1>
+<p>실제로 도착한 품목만 체크하세요. 기본 수량은 발주 예정량이며, 실제 납품량·합격량·유통기한을 확인한 뒤 확정하세요. 합격량만 재고에 반영됩니다.</p>
+<p><a href="{% url 'procurement:workflow_inspections' %}">납품·검수 목록</a> · <a href="{% url 'procurement:delivery_order' order.pk %}">회차별 납품·검수</a></p>
+{% if order.needs_review %}<p role="alert">발주 재검토가 필요합니다. 검수 전에 발주 내용을 확인하세요.</p>{% endif %}
+{% if bulk_error %}<p role="alert">{{ bulk_error }} 선택한 품목은 모두 저장되지 않았습니다.</p>{% endif %}
+{% if rows and 'inspection.write' in snp_caps %}
+<form method="post" id="bulk-inspection-form">{% csrf_token %}
+<p><label><input type="checkbox" id="bulk-check-all"> 전체 선택/해제</label> · <span id="bulk-selected-count" role="status">0개 선택</span></p>
+<div class="table-responsive"><table class="table"><thead><tr><th>선택</th><th>식재료 / 발주량</th><th>실제 납품량·합격량·상태</th><th>규격·유통기한·비고</th></tr></thead><tbody>
+{% for row in rows %}<tr><td><input type="checkbox" class="bulk-item-check" name="selected_items" value="{{ row.item.pk }}" aria-label="{{ row.item.ingredient.name }} 선택" {% if row.selected %}checked{% endif %}></td><td>{{ row.item.ingredient.name }}<br>{{ row.item.required_qty|qty }} {{ row.item.ingredient.unit }}</td><td>{{ row.form.non_field_errors }}{{ row.form.delivered.as_field_group }}{{ row.form.accepted.as_field_group }}{{ row.form.condition.as_field_group }}</td><td>{{ row.form.specification.as_field_group }}{{ row.form.expiration.as_field_group }}{{ row.form.notes.as_field_group }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p>한 번에 최대100개입니다. 이미 검수한 품목과 납품 회차가 등록된 품목은 제외합니다. 분할 납품은 회차별 화면에서 검수하세요.</p>
+<button type="submit" class="btn btn-primary">선택 품목 검수·입고 확정</button>
+</form>
+{% elif rows %}<p>조회 전용 계정입니다. 검수 확정은 권한 있는 담당자에게 요청하세요.</p>
+{% else %}<p>일괄 검수할 미검수 품목이 없습니다. 완료된 기록은 목록에서, 분할 납품은 회차별 화면에서 확인하세요.</p>{% endif %}
+{% endblock %}
+{% block extra_js %}<script>
+const checks=Array.from(document.querySelectorAll('.bulk-item-check')),all=document.getElementById('bulk-check-all'),count=document.getElementById('bulk-selected-count');
+function updateSelection(){const n=checks.filter(x=>x.checked).length;if(count)count.textContent=n+'개 선택';if(all){all.checked=!!checks.length&&n===checks.length;all.indeterminate=n>0&&n<checks.length;}checks.forEach(c=>{c.closest('tr').querySelectorAll('input:not(.bulk-item-check),select,textarea').forEach(field=>{field.disabled=!c.checked;});});}
+all?.addEventListener('change',()=>{checks.forEach(c=>c.checked=all.checked);updateSelection();});checks.forEach(c=>c.addEventListener('change',updateSelection));updateSelection();
+document.getElementById('bulk-inspection-form')?.addEventListener('submit',e=>{const n=checks.filter(c=>c.checked).length;if(!n){e.preventDefault();alert('검수할 품목을 선택하세요.');}else if(!confirm(n+'개 품목의 실제 검수 결과를 확정하고 합격량을 입고하시겠습니까?'))e.preventDefault();});
+</script>{% endblock %}

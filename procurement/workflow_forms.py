@@ -14,6 +14,10 @@ class HeadcountForm(forms.Form):
     final = forms.IntegerField(min_value=0,max_value=1000000,required=False,label='최종 예상 식수')
     confirm = forms.BooleanField(required=False,label='최종 식수 확정 / 재확정')
 
+    def __init__(self,*args,**kwargs):
+        super().__init__(*args,**kwargs)
+        self.fields['plan'].queryset=ordered_diet_plans().order_by('target_date','_meal_order','pk')
+
     def clean(self):
         data=super().clean()
         if data.get('confirm') and data.get('final') is None:
@@ -101,3 +105,29 @@ class RecipeDetailForm(forms.ModelForm):
             except ValidationError as exc:
                 raise forms.ValidationError(exc.messages)
         return data
+
+
+def ordered_diet_plans():
+    from django.db.models import Case, When, Value, IntegerField
+    return DietPlan.objects.annotate(_meal_order=Case(
+        When(meal_type='조식',then=Value(0)),When(meal_type='중식',then=Value(1)),
+        When(meal_type='석식',then=Value(2)),default=Value(3),output_field=IntegerField()))
+
+
+class DailyHeadcountForm(forms.Form):
+    day=forms.DateField(widget=forms.HiddenInput)
+    def __init__(self,*args,plans,day,proposals=None,**kwargs):
+        super().__init__(*args,**kwargs)
+        self.initial['day']=day
+        for plan in plans:
+            proposed = (proposals or {}).get(plan.pk, plan.headcount)
+            self.fields[f'manual_{plan.pk}']=forms.IntegerField(min_value=0,max_value=1000000,label=f'{plan.meal_type} 예상 인원',initial=proposed)
+            self.fields[f'final_{plan.pk}']=forms.IntegerField(min_value=0,max_value=1000000,label=f'{plan.meal_type} 최종 인원',initial=plan.final_headcount if plan.final_headcount is not None else proposed)
+
+
+class SmartHeadcountForm(forms.Form):
+    def __init__(self,*args,plans,confirm=False,**kwargs):
+        super().__init__(*args,**kwargs)
+        self.plans=list(plans)
+        for plan in self.plans:
+            self.fields[f'final_{plan.pk}']=forms.IntegerField(min_value=0,max_value=1000000,required=True,label=f'{plan} 발주 기준 인원',initial=plan.final_headcount)

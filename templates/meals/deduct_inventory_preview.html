@@ -13,7 +13,8 @@
     <div>
       <p class="sp-release-kicker">Inventory Deduction</p>
       <h1>식사 완료 재고 차감</h1>
-      <p>차감 예정 수량을 먼저 확인한 뒤, 최종 차감 버튼을 눌러 InventoryLog 출고를 생성합니다.</p>
+      <p>AI 예측만으로 재고를 차감하지 않습니다. 최종 확정 식수로 미리보기를 확인한 뒤, 실제 사용을 확정하면 선택 날짜의 수불 출고로 기록합니다.</p>
+      <a href="{% url 'procurement:workflow_headcounts' %}?date={{ target_date }}">선택 날짜 식수 확인·확정</a> · <a href="{% url 'procurement:workflow_ledger' %}?start_date={{ target_date }}&amp;end_date={{ target_date }}">선택 날짜 수불 확인</a>
     </div>
     <div class="sp-release-actions">
       <a class="sp-release-btn" href="{% url 'meals:mealplan_list' %}">식단표 보기</a>
@@ -21,7 +22,7 @@
     </div>
   </section>
 
-  <form method="get" class="sp-release-card sp-filter-card">
+  <form method="get" class="sp-release-card sp-filter-card" id="deduct-filters">
     <div class="sp-field">
       <label>차감 날짜</label>
       <input type="date" name="date" value="{{ target_date }}">
@@ -37,7 +38,7 @@
     </div>
     <div class="sp-field">
       <label>식수 override</label>
-      <input type="number" name="headcount" min="1" value="{{ override_headcount }}" placeholder="비우면 식단 식수 사용">
+      <input type="number" name="headcount" min="0" value="{{ override_headcount }}" placeholder="비우면 최종 확정 식수 사용">
     </div>
     <div class="sp-field action">
       <button class="sp-release-btn primary" type="submit">차감 미리보기</button>
@@ -121,3 +122,5 @@
   </section>
 </div>
 {% endblock %}
+
+{% block extra_js %}<script>document.querySelectorAll('#deduct-filters [name=date],#deduct-filters [name=meal_type]').forEach(field=>field.addEventListener('change',()=>document.getElementById('deduct-filters').requestSubmit()));</script>{% endblock %}

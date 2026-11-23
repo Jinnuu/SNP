@@ -11,12 +11,23 @@
                 <div class="text-center mb-4">
                     <span class="text-uppercase small fw-bold text-primary">Account</span>
                     <h1 class="h2 fw-bold mt-2 mb-2">회원가입</h1>
-                    <p class="text-muted mb-0">{% if not public_signup_requires_approval %}회원가입 후 바로 로그인하여 업무 화면을 이용할 수 있습니다.{% else %}계정 가입을 신청하세요. 관리자 승인 후 업무 화면을 이용할 수 있습니다.{% endif %}</p>
+                    <p class="text-muted mb-0">개인 계정, 조직 소속, 관리자 권한은 각각 확인합니다. 신청만으로 관리자 권한을 얻지 않습니다.</p>
                 </div>
 
                 <form method="post" novalidate>
-                    <fieldset class="fresh-signup-types"><legend>가입 유형</legend>{{ form.signup_type }}{{ form.signup_type.errors }}</fieldset>
-                    <details class="fresh-supplier-fields"><summary>공급업체 가입 정보 (공급업체 선택 시 필수)</summary><p>{% if public_signup_requires_approval %}계정 승인 후 로그인할 수 있으며, 별도로 업체 소속 확인이 필요합니다.{% else %}가입 후 로그인할 수 있지만, 소속 확인 전에는 발주 정보에 접근할 수 없습니다.{% endif %}</p><p>{{ form.company_name.label_tag }} {{ form.company_name }} {{ form.company_name.errors }}</p><p>{{ form.contact_name.label_tag }} {{ form.contact_name }} {{ form.contact_name.errors }}</p><p>{{ form.contact_phone.label_tag }} {{ form.contact_phone }} {{ form.contact_phone.errors }}</p></details>
+                    <input type="hidden" name="organization_flow" value="1">
+                    <fieldset class="fresh-signup-types"><legend>1. 가입 유형</legend>{{ form.signup_type }}{{ form.signup_type.errors }}</fieldset>
+                    <fieldset class="border rounded p-3 mb-3"><legend class="h5">2. 소속 조직 및 관리자 신청</legend>
+                    <p>{% if dietitian_auto_approval %}영양사는 가입 후 바로 로그인하여 공통 업무 데이터를 사용할 수 있습니다. 공급업체는 계정 승인과 업체 소속 확인 후 이용합니다.{% else %}소속 급식시설·업체를 신청하고 승인 후 업무를 시작합니다.{% endif %}</p>
+                    <p>{{ form.organization_mode.label_tag }} {{ form.organization_mode }} {{ form.organization_mode.errors }}</p>
+                    <p id="organization-create-fields">{{ form.organization_name.label_tag }} {{ form.organization_name }} {{ form.organization_name.errors }}</p>
+                    <p class="form-text">신규 신청은 정식 조직명을 입력하세요. 같은 이름이라고 기존 조직에 자동 연결하지 않습니다.</p>
+                    <p id="organization-join-fields">{{ form.invitation_code.label_tag }} {{ form.invitation_code }} {{ form.invitation_code.errors }}</p>
+                    <p>{{ form.request_organization_manager }} {{ form.request_organization_manager.label_tag }}</p>
+                    <p>{{ form.organization_reason.label_tag }} {{ form.organization_reason }} {{ form.organization_reason.errors }}</p>
+                    <p class="form-text">조직 관리자 신청은 최고관리자 심사가 필요합니다. 일반 회원가입으로 시스템 관리자·직원 관리 권한이 부여되지 않습니다.</p>
+                    </fieldset>
+                    <details class="fresh-supplier-fields"><summary>공급업체 가입 정보 (공급업체 선택 시 필수)</summary><p>계정 승인 후 로그인할 수 있으며, 별도로 업체 소속 확인이 필요합니다.</p><p>{{ form.company_name.label_tag }} {{ form.company_name }} {{ form.company_name.errors }}</p><p>{{ form.contact_name.label_tag }} {{ form.contact_name }} {{ form.contact_name.errors }}</p><p>{{ form.contact_phone.label_tag }} {{ form.contact_phone }} {{ form.contact_phone.errors }}</p></details>
                     {% csrf_token %}
 
                     <div class="mb-3">
@@ -67,7 +78,7 @@
                 </form>
 
                 <div class="text-center mt-4 text-muted small">
-                    <p>관리자 권한은 가입만으로 부여되지 않습니다. 일반 가입·로그인 후 <a href="{% url 'admin_request' %}">관리자 권한 신청</a>을 제출하세요.</p>
+                    <p>조직 관리자와 전체 운영 관리자는 다릅니다. 전체 운영 관리자 신청은 로그인 후 <a href="{% url 'admin_request' %}">관리자 권한 신청</a>을 제출하세요.</p>
                     이미 계정이 있으신가요?
                     <a href="{% url 'login' %}" class="text-decoration-none fw-semibold">로그인</a>
                 </div>
@@ -76,3 +87,4 @@
     </div>
 </section>
 {% endblock %}
+{% block extra_js %}<script src="{% static 'js/organization-signup.js' %}" defer></script>{% endblock %}

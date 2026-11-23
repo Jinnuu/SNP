@@ -76,3 +76,18 @@ class PredictionRevision(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['prediction', 'revision'], name='unique_prediction_revision')]
+
+
+class ForecastJob(models.Model):
+    """Durable initial-inference queue; re-prediction stays an explicit user action."""
+    prediction_date = models.DateField()
+    meal_type = models.CharField(max_length=20, choices=AttendancePrediction.MealType.choices)
+    status = models.CharField(max_length=10, default='QUEUED', choices=[
+        ('QUEUED','대기'),('SUCCEEDED','완료'),('FAILED','실패')])
+    attempts = models.PositiveSmallIntegerField(default=0)
+    error_code = models.CharField(max_length=50, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['prediction_date','meal_type'], name='unique_initial_forecast_job')]

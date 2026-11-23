@@ -33,6 +33,12 @@ def portal_home(request):
 
 @require_GET
 def portal_orders(request):
+    member=SupplierMembership.objects.select_related('supplier').filter(account=request.user).first()
+    if not member or member.status!='VERIFIED':
+        # Authentication and RBAC still run first. No order data is queried here.
+        if request.GET.get('format')=='json':
+            return JsonResponse({'error':'업체 소속 확인이 필요합니다. 관리자에게 연결 승인을 요청하세요.'},status=403)
+        return render(request,'portal/pending.html',{'membership':member})
     orders=own_orders(request)
     q=request.GET.get('q','').strip()[:100]
     if q:

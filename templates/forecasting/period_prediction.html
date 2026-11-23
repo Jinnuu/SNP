@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block title %}기간별 식수 예측{% endblock %}{% block content %}
+<h1>기간별 식수 예측</h1><p>여기는 주문일이 아닌 급식일 기준입니다. 등록된 식단만 예측 대상으로 삼으며 기존 예측은 덮어쓰지 않습니다. 식단이 없는 날짜는 먼저 식단을 등록하세요.</p>
+<form method="post" class="card p-3">{% csrf_token %}{{ form.as_p }}<button type="submit">기간 예측 요청·실패 재시도</button></form>
+<p>처리 후 아래 상태를 확인하려면 다시 조회하세요. 날짜별 재예측과 최종 인원 확정은 별도 업무입니다.</p><a href="{% url 'forecasting:prediction_create' %}">날짜별 예측·재예측</a>
+{% if rows %}<p><a href="?start_date={{ form.cleaned_data.start_date|date:'Y-m-d' }}&amp;end_date={{ form.cleaned_data.end_date|date:'Y-m-d' }}&amp;meal_type={{ form.cleaned_data.meal_type|urlencode }}">작업 상태 새로 조회</a></p>{% endif %}<table><thead><tr><th>급식일·식사</th><th>AI 참고값</th><th>작업 상태</th></tr></thead><tbody>{% for row in rows %}<tr><td>{{ row.plan }}</td><td>{% if row.prediction %}{{ row.prediction.predicted_count }}{% else %}미생성{% endif %}</td><td>{% if row.prediction %}기존 예측 유지{% elif row.job %}{{ row.job.get_status_display }}{% else %}작업 없음·식단 메뉴 확인{% endif %}</td></tr>{% empty %}<tr><td colspan="3">기간을 선택하세요. 등록된 식단이 없으면 작업이 생성되지 않습니다.</td></tr>{% endfor %}</tbody></table>{% endblock %}

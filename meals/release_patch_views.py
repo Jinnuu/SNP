@@ -3,6 +3,7 @@ import re
 
 import pandas as pd
 from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Case, DecimalField, F, Sum, Value, When
 from django.shortcuts import redirect, render
@@ -31,7 +32,7 @@ def _decimal(value, default="0"):
         text = str(value).replace(",", "").strip()
         if not text or text.lower() == "nan":
             return Decimal(default)
-        return Decimal(text).quantize(Decimal("0.01"))
+        return Decimal(text)
     except (InvalidOperation, TypeError, ValueError):
         return Decimal(default)
 
@@ -46,13 +47,28 @@ def _find_header_row(raw_df, required_any):
 
 
 def _read_recipe_excel(upload_file):
-    raw = pd.read_excel(upload_file, header=None, dtype=object)
-    header_idx = _find_header_row(raw, ["메뉴명", "식재료명", "재료명", "품목명"])
+    if upload_file.name.lower().endswith('.csv'):
+        from .upload_tables import recipe_csv_rows
+        raw = pd.DataFrame(recipe_csv_rows(upload_file), dtype=object)
+    else:
+        raw = pd.read_excel(upload_file, header=None, dtype=object)
+    header_idx = _find_header_row(raw, ["메뉴명", "메뉴", "식재료명", "재료명", "품목명", "재료"])
 
     if header_idx is None:
         raise ValueError("엑셀 파일에서 '메뉴명' 또는 '식재료명' 헤더를 찾지 못했습니다.")
 
     headers = [str(v).strip() if v is not None and str(v) != "nan" else "" for v in raw.iloc[header_idx].tolist()]
+    # Legacy XLS has several unnamed trailing columns. Give those unique
+    # labels so expanded ingredient rows can be assembled without reindex errors.
+    used = set()
+    unique_headers = []
+    for index, label in enumerate(headers):
+        name = label or f'_column_{index}'
+        if name in used:
+            name = f'{name}__column_{index}'
+        used.add(name)
+        unique_headers.append(name)
+    headers = unique_headers
     df = raw.iloc[header_idx + 1:].copy()
     df.columns = headers
     df = df.dropna(how="all")
@@ -71,9 +87,20 @@ def recipe_upload_page(request):
             messages.error(request, "업로드할 엑셀 파일을 선택해주세요.")
             return redirect("meals:recipe_upload_page")
 
-        if not upload_file.name.lower().endswith((".xlsx", ".xls")):
-            messages.error(request, "엑셀 파일(.xlsx, .xls)만 업로드할 수 있습니다.")
+        if not upload_file.name.lower().endswith((".xlsx", ".xls", ".csv")):
+            messages.error(request, "XLSX, XLS, CSV 파일을 업로드하세요.")
             return redirect("meals:recipe_upload_page")
+
+        if request.POST.get('action') == 'standardize':
+            from .upload_tables import standard_recipe_template
+            from django.http import HttpResponse
+            try:
+                response = HttpResponse(standard_recipe_template(upload_file), content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+                response['Content-Disposition'] = 'attachment; filename="recipe-fillable.xlsx"'
+                return response
+            except (ValueError, OSError) as exc:
+                messages.error(request, f'양식 변환 실패: {exc}')
+                return redirect('meals:recipe_upload_page')
 
         alias = {
             "메뉴명": "menu",
@@ -82,12 +109,18 @@ def recipe_upload_page(request):
             "분류": "category",
             "식재료명": "ingredient",
             "재료명": "ingredient",
+            "재료": "ingredient",
             "품목명": "ingredient",
             "사용량": "amount",
             "1인사용량": "amount",
+            "1인량": "amount",
             "1인분사용량": "amount",
             "소요량": "amount",
             "단위": "unit",
+            "총량": "total",
+            "총사용량": "total",
+            "예상식수": "headcount",
+            "식수": "headcount",
         }
 
         try:
@@ -110,14 +143,29 @@ def recipe_upload_page(request):
                     "unit": df.columns[4],
                 }
 
-            required = ["menu", "ingredient", "amount"]
+            required = ["menu", "ingredient"]
             missing = [field for field in required if field not in positions]
             if missing:
                 messages.error(
                     request,
-                    "레시피 엑셀에는 메뉴명, 식재료명, 사용량 컬럼이 필요합니다.",
+                    "레시피 엑셀에는 메뉴명, 식재료명 컬럼이 필요합니다.",
                 )
                 return redirect("meals:recipe_upload_page")
+
+            expanded = []
+            for _, source in df.iterrows():
+                raw_ingredients = source.get(positions['ingredient'])
+                raw_amount = source.get(positions.get('amount')) if positions.get('amount') else None
+                if isinstance(raw_ingredients, str) and ',' in raw_ingredients and (raw_amount is None or pd.isna(raw_amount) or not str(raw_amount).strip()):
+                    for name in raw_ingredients.split(','):
+                        if name.strip():
+                            item = source.copy()
+                            item[positions['ingredient']] = name.strip()
+                            if 'total' in positions: item[positions['total']] = None
+                            expanded.append(item)
+                else:
+                    expanded.append(source)
+            df = pd.DataFrame(expanded, columns=df.columns).reset_index(drop=True)
 
             created_menu_count = 0
             created_ingredient_count = 0
@@ -140,7 +188,12 @@ def recipe_upload_page(request):
                     category = str(get_value("category") or "기타").strip() or "기타"
                     ingredient_name = str(get_value("ingredient") or "").strip()
                     unit = str(get_value("unit") or "kg").strip() or "kg"
-                    amount = _decimal(get_value("amount"), default="0")
+                    from .recipe_amounts import resolve_upload_amount, save_upload_recipe
+                    try:
+                        amount, amount_status = resolve_upload_amount(get_value('amount'), get_value('total'), get_value('headcount'))
+                    except ValidationError as exc:
+                        errors.append(f'{row_no}행: {"; ".join(exc.messages)}')
+                        continue
 
                     if not menu_name or menu_name.lower() == "nan":
                         errors.append(f"{row_no}행: 메뉴명이 비어 있습니다.")
@@ -148,10 +201,10 @@ def recipe_upload_page(request):
                     if not ingredient_name or ingredient_name.lower() == "nan":
                         errors.append(f"{row_no}행: 식재료명이 비어 있습니다.")
                         continue
-                    if amount <= 0:
-                        errors.append(f"{row_no}행: 사용량은 0보다 커야 합니다.")
-                        continue
 
+                    from .change_policy import guard_menu_change, mark_menu_change
+                    existing_menu=Menu.objects.filter(name=menu_name).first()
+                    if existing_menu:guard_menu_change([existing_menu.pk])
                     menu, menu_created = Menu.objects.get_or_create(
                         name=menu_name,
                         defaults={"category": category},
@@ -182,18 +235,17 @@ def recipe_upload_page(request):
                         changed = []
                         # Imported recipe units must never change the inventory base unit.
                         from procurement.workflow import convert
-                        convert(amount, unit, ingredient.unit)
+                        convert(amount if amount is not None else Decimal(1), unit, ingredient.unit)
                         if category and not ingredient.category:
                             ingredient.category = category
                             changed.append("category")
                         if changed:
                             ingredient.save(update_fields=changed)
 
-                    Recipe.objects.update_or_create(
-                        menu=menu,
-                        ingredient=ingredient,
-                        defaults={"required_amount": amount, "unit": unit},
-                    )
+                    saved, preservation = save_upload_recipe(menu, ingredient, amount, unit)
+                    amount = saved.required_amount
+                    amount_status = preservation or amount_status
+                    mark_menu_change([menu.pk])
                     saved_recipe_count += 1
                     result_rows.append(
                         {
@@ -202,6 +254,7 @@ def recipe_upload_page(request):
                             "category": menu.category or "",
                             "ingredient": ingredient.name,
                             "amount": amount,
+                            "amount_status": amount_status,
                             "unit": ingredient.unit,
                         }
                     )
@@ -328,6 +381,14 @@ def deduct_inventory_view(request):
         messages.error(request, "올바른 날짜와 식사 구분을 선택하세요.")
         return redirect("meals:mealplan_list")
 
+    from urllib.parse import urlencode
+    from django.urls import reverse
+    def selection_response():
+        params = {'date': str(target_date), 'meal_type': meal_type}
+        if override_headcount is not None:
+            params['headcount'] = override_headcount
+        return redirect(reverse('meals:deduct_inventory') + '?' + urlencode(params))
+
     rows, plan_rows, warnings = _build_deduct_preview(
         target_date=target_date,
         meal_type=meal_type or None,
@@ -337,10 +398,10 @@ def deduct_inventory_view(request):
     if request.method == "POST" and request.POST.get("confirm") == "1":
         if warnings:
             messages.error(request, " / ".join(warnings))
-            return redirect("meals:deduct_inventory")
+            return selection_response()
         if not rows:
             messages.warning(request, "차감할 식자재가 없습니다. 식단과 레시피를 먼저 확인해주세요.")
-            return redirect("meals:deduct_inventory")
+            return selection_response()
 
         with transaction.atomic():
             # Re-read under row locks so duplicate confirmations cannot deduct twice.
@@ -351,17 +412,21 @@ def deduct_inventory_view(request):
                 Ingredient.objects.select_for_update().get(pk=row["ingredient"].pk)
             if warnings or any(row["deduct_qty"] > _current_stock(row["ingredient"]) for row in rows):
                 messages.error(request, "재고 부족 또는 미확정 식단입니다. 사용 확정을 제한합니다.")
-                return redirect("meals:deduct_inventory")
+                return selection_response()
             for row in rows:
                 qty = row["deduct_qty"].quantize(Decimal("0.000001"))
                 if qty <= 0:
                     continue
 
+                from datetime import datetime
+                executed_at = timezone.now()
+                business_time = timezone.make_aware(datetime.combine(date.fromisoformat(str(target_date)), timezone.localtime(executed_at).time()), timezone.get_current_timezone())
                 outgoing_log = InventoryLog.objects.create(
                     ingredient=row["ingredient"],
                     log_type="출고",
                     quantity=qty,
-                    description=f"{target_date} {meal_type or '전체'} 식사 완료 재고 차감",
+                    transaction_date=business_time,
+                    description=f"{target_date} {meal_type or '전체'} 식사 완료 재고 차감 (처리: {executed_at.isoformat()})",
                 )
 
                 from inventory.lot_services import allocate_fifo
@@ -370,12 +435,12 @@ def deduct_inventory_view(request):
                 except ValidationError as exc:
                     transaction.set_rollback(True)
                     messages.error(request, " / ".join(exc.messages))
-                    return redirect("meals:deduct_inventory")
+                    return selection_response()
 
             DietPlan.objects.filter(pk__in=[item["plan"].pk for item in plan_rows]).update(is_served=True)
 
         messages.success(request, f"{target_date} {meal_type or '전체'} 재고 차감이 완료되었습니다.")
-        return redirect("meals:mealplan_list")
+        return selection_response()
 
     return render(
         request,

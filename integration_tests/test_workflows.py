@@ -198,8 +198,10 @@ class WorkflowCase(TestCase):
         DietPlan.objects.filter(target_date=self.monday).update(final_headcount=None)
         AttendancePrediction.objects.create(prediction_date=self.monday, meal_type='dinner', predicted_count=30, model_name='fixture')
         response=self.smart(self.monday)
-        self.assertEqual(response.context['grouped_orders'][0]['plans'][0]['serving_count'],5)
-        self.assertEqual(self.ordered_total(response),Decimal("5.5"))
+        self.assertEqual(response.context['grouped_orders'][0]['plans'][0]['serving_count'],0)
+        self.assertEqual(self.ordered_total(response),Decimal('0'))
+        self.assertEqual(DietPlan.objects.get(target_date=self.monday).headcount,5)
+        self.assertEqual(AttendancePrediction.objects.get(prediction_date=self.monday).predicted_count,30)
 
     def test_order_creation_receipt_and_repeated_confirmation(self):
         from procurement.workflow import create_manual_plan, confirm_orders, inspect_item
@@ -279,11 +281,14 @@ class WorkflowCase(TestCase):
         self.ing.refresh_from_db();self.assertEqual(self.ing.unit_price,1500)
         self.assertEqual(self.ing.supplier,self.supplier)
 
-    def test_weekly_page_keeps_search_and_next_monday_editing(self):
+    def test_weekly_page_keeps_search_and_exact_week_navigation(self):
         next_monday=self.monday+timedelta(days=7);self.plan(next_monday,'조식')
         response=self.client.get(reverse('meals:weekly_mealplan_create'),{'start_date':str(self.monday)})
-        self.assertContains(response,'다음 월요일 조식·중식')
-        self.assertContains(response,f'data-date="{next_monday}" data-meal-type="조식"')
+        self.assertContains(response,'다음 주')
+        self.assertEqual(sum(len(week) for week in response.context['calendar_weeks']),7)
+        self.assertNotContains(response,f'data-date="{next_monday}" data-meal-type="조식"')
+        next_response=self.client.get(reverse('meals:weekly_mealplan_create'),{'start_date':str(next_monday)})
+        self.assertEqual(next_response.context['week_start'],next_monday)
         self.assertContains(response,'메뉴 검색')
 
     def test_real_prediction_through_order_receipt_deduction_and_report(self):
@@ -300,6 +305,10 @@ class WorkflowCase(TestCase):
         order=confirm_orders(snapshot.pk,self.operator)[0]
         received=order.items.get().required_qty
         inspect_item(order.items.get().pk,self.operator,received,received,'정상','1kg')
+        # Receipt must predate the historical meal for FIFO eligibility.
+        from django.utils import timezone
+        from datetime import datetime, time
+        InventoryLog.objects.filter(ingredient=self.ing,log_type='입고').update(transaction_date=timezone.make_aware(datetime.combine(self.monday,time.min)))
         self.client.post(reverse('meals:deduct_inventory'),{'target_date':str(self.monday),'meal_type':'석식','confirm':'1'})
         self.assertEqual(get_ingredient_stock_queryset().get(pk=self.ing.pk).calc_stock,received-required)
         response=self.client.get(reverse('meals:weekly_recipe_report'),{'start_date':str(self.monday),'end_date':str(self.monday),'headcount':prediction.predicted_count})

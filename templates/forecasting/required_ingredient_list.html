@@ -1,13 +1,16 @@
 {% extends "base.html" %}
+{% load qty_tags %}
 
 {% block title %}식재료 산출 상세 | SNP{% endblock %}
 
 {% block content %}
 <section class="sp-page-title">
   <h1>{{ selected_date }} 식재료 산출 상세</h1>
-  <p>예측 식수 기준으로 필요한 식재료와 부족분을 확인합니다.</p>
+  <p>최종 확정 식수 기준으로 필요한 식재료와 부족분을 확인합니다.</p>
 </section>
 
+<form method="get" class="sp-filter-panel" id="requirement-filters"><label>날짜<input type="date" name="date" value="{{ selected_date }}" required></label><label>식사<select name="meal_type"><option value="">전체</option><option value="breakfast" {% if selected_meal == 'breakfast' or selected_meal == '조식' %}selected{% endif %}>조식</option><option value="lunch" {% if selected_meal == 'lunch' or selected_meal == '중식' %}selected{% endif %}>중식</option><option value="dinner" {% if selected_meal == 'dinner' or selected_meal == '석식' %}selected{% endif %}>석식</option></select></label><button type="submit">조회</button></form>
+{% if requirements.error %}<div role="alert" class="alert alert-warning">{{ requirements.error }} <a href="{% url 'procurement:workflow_headcounts' %}?date={{ selected_date }}">최종 식수 확인·확정</a> · <a href="{% url 'meals:menu_list' %}">메뉴·레시피 확인</a></div>{% endif %}
 <section class="sp-action-row">
   <a href="{% url 'forecasting:prediction_list' %}" class="sp-btn">예측 결과 목록</a>
   <a href="{% url 'forecasting:prediction_create' %}?date={{ selected_date }}" class="sp-btn">다시 예측</a>
@@ -26,7 +29,7 @@
       <div class="sp-day-block-head">
         <div>
           <p>{{ selected_date }}</p>
-          <h3>{{ meal.meal_type }} · {{ meal.pred_count }}명 예측</h3>
+          <h3>{{ meal.meal_type }} · {{ meal.pred_count }}명 최종 확정</h3>
         </div>
       </div>
 
@@ -42,7 +45,7 @@
             {% for ing in meal.ingredients %}
               <tr>
                 <td>{{ ing.name }}</td>
-                <td>{{ ing.needed|floatformat:1 }} {{ ing.unit }}</td>
+                <td>{{ ing.needed|qty }} {{ ing.unit }}</td>
               </tr>
             {% empty %}
               <tr>
@@ -78,39 +81,25 @@
         <thead>
           <tr>
             <th>식재료명</th>
-            <th>부족 수량</th>
+            <th>총 필요량</th><th>현재고</th><th>안전재고</th><th>부족 수량</th>
             <th>단위</th>
           </tr>
         </thead>
         <tbody>
-          {% for name, data in requirements.items.items %}
-            {% if data.order_amount > 0 %}
-              <tr>
-                <td>
-                  {{ name }}
-                  <input type="hidden" name="items" value="{{ name }}">
-                </td>
-                <td>
-                  {{ data.order_amount|floatformat:1 }}
-                  <input type="hidden" name="amounts" value="{{ data.order_amount }}">
-                </td>
-                <td>{{ data.unit }}</td>
-              </tr>
-            {% endif %}
-          {% empty %}
-            <tr>
-              <td colspan="3" class="sp-empty-cell">부족분이 없습니다.</td>
-            </tr>
-          {% endfor %}
+          {% for data in ingredient_rows %}
+          <tr><td>{{ data.name }}{% if data.order_amount > 0 %}<input type="hidden" name="items" value="{{ data.name }}"><input type="hidden" name="ingredient_ids" value="{{ data.ingredient_id }}">{% endif %}</td><td>{{ data.total_needed|qty }}</td><td>{{ data.current_stock|qty }}</td><td>{{ data.safe_level|qty }}</td><td>{{ data.order_amount|qty }}{% if data.order_amount > 0 %}<input type="hidden" name="amounts" value="{{ data.order_amount }}">{% endif %}</td><td>{{ data.unit }}</td></tr>
+          {% empty %}<tr><td colspan="6">표시할 재료가 없습니다. 위 안내에서 식단·최종 식수·레시피를 확인하세요.</td></tr>{% endfor %}
         </tbody>
       </table>
     </div>
 
     <div class="sp-action-row mt-3">
-      <button type="submit" class="sp-btn sp-btn-primary">
+      <button type="submit" class="sp-btn sp-btn-primary" {% if requirements.error or not requirements.has_shortage %}disabled{% endif %}>
         부족분 발주 화면으로 이동
       </button>
     </div>
   </form>
 </section>
 {% endblock %}
+
+{% block extra_js %}<script>document.querySelectorAll('#requirement-filters input,#requirement-filters select').forEach(field=>field.addEventListener('change',()=>document.getElementById('requirement-filters').requestSubmit()));</script>{% endblock %}

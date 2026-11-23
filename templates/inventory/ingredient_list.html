@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load qty_tags %}
 
 {% block title %}식자재 | SNP{% endblock %}
 
@@ -100,7 +101,7 @@
           <th>규격</th>
           <th>단가</th>
           <th>발주처</th>
-          <th>안전재고</th>
+          <th>현재고</th><th>안전재고</th>
           <th>관리</th>
         </tr>
       </thead>
@@ -119,12 +120,13 @@
             -
             {% endif %}
           </td>
+          <td>{{ ingredient.calc_stock|qty }} {{ ingredient.unit }}{% if ingredient.is_low_stock %} <span class="sp-status danger">부족</span>{% endif %}</td>
           <td>{{ ingredient.safe_stock_level|floatformat:1 }} {{ ingredient.unit }}</td>
-          <td><a class="sp-text-link" href="{% url 'inventory:ingredient_update' pk=ingredient.pk %}">수정</a></td>
+          <td><a class="sp-text-link" href="{% url 'inventory:ingredient_update' pk=ingredient.pk %}?next={{ request.get_full_path|urlencode }}">수정</a>{% if 'inventory.write' in snp_caps %}<form method="post" action="{% url 'inventory:ingredient_delete' ingredient.pk %}" style="display:inline" onsubmit="return confirm('사용 이력이 없는 품목만 삭제됩니다. 삭제하시겠습니까?');">{% csrf_token %}<button type="submit" class="sp-btn">삭제</button></form>{% endif %}</td>
         </tr>
         {% empty %}
         <tr>
-          <td colspan="8" class="sp-empty-cell">조회된 식자재가 없습니다.</td>
+          <td colspan="9" class="sp-empty-cell">조회된 식자재가 없습니다.</td>
         </tr>
         {% endfor %}
       </tbody>

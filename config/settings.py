@@ -125,3 +125,7 @@ if ACCOUNT_APPROVAL_MODE not in ('auto', 'manual'):
     from django.core.exceptions import ImproperlyConfigured
     raise ImproperlyConfigured('ACCOUNT_APPROVAL_MODE must be auto or manual')
 AUTHENTICATION_BACKENDS = ['accounts.backends.ApprovalBackend']
+
+# Initial-inference scheduling only. A dedicated worker processes these tasks;
+# existing predictions and final headcounts are never automatically overwritten.
+SNP_AUTOMATIC_FORECASTING = os.environ.get('SNP_AUTOMATIC_FORECASTING', '1') == '1'

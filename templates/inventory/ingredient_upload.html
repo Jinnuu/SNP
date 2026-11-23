@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="{% static 'css/sp_aligned_pages.css' %}?v=aligned-subpages-v1">
 {% endblock %}
 
-{% block content %}
+{% block content %}<aside class="card p-3 upload-format-guide">공식 식자재 등록 양식: <a href="{% url 'meals:upload_template' %}?kind=ingredient&amp;format=xlsx">Excel 다운로드</a> · <a href="{% url 'meals:upload_template' %}?kind=ingredient&amp;format=csv">CSV 다운로드</a><p>기준정보 양식이며 실제 재고 수량·수불 내역을 등록하는 파일이 아닙니다.</p></aside>
 <div class="sp-align-page">
   <section class="sp-align-hero">
     <div>

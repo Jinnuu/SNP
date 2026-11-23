@@ -58,13 +58,16 @@ def _parse_int(value, default=0):
         return default
 
 
+from .menu_validation import is_menu_entry
+
+
 def _split_menus(value):
     text = _clean(value)
     if not text:
         return []
     for sep in ["/", "|", "\n", ";"]:
         text = text.replace(sep, ",")
-    return [item.strip() for item in text.split(",") if item.strip()]
+    return [item.strip() for item in text.split(",") if is_menu_entry(item)]
 
 
 def _meal_type(value):
@@ -73,6 +76,9 @@ def _meal_type(value):
 
 def _read_upload_rows(uploaded_file):
     name = uploaded_file.name.lower()
+    if name.endswith((".hwp", ".hwpx")):
+        from .hangul_import import read_hangul_mealplan
+        return read_hangul_mealplan(uploaded_file)
     if name.endswith(".csv"):
         raw = uploaded_file.read()
         for enc in ["utf-8-sig", "cp949", "euc-kr"]:
@@ -153,10 +159,14 @@ def _collect_mealplan_rows(rows):
         headcount = _parse_int(_find(row, ["기준식수", "식수", "headcount", "인원"]), 0)
 
         if meal and menu_name:
+            parsed_menus = _split_menus(menu_name)
+            if not parsed_menus:
+                skipped.append({"row": idx, "reason": "메뉴가 아닌 안내문/기호 행"})
+                continue
             key = (target_date, meal)
             grouped.setdefault(key, {"headcount": headcount, "menus": []})
             grouped[key]["headcount"] = headcount or grouped[key]["headcount"]
-            grouped[key]["menus"].extend(_split_menus(menu_name))
+            grouped[key]["menus"].extend(parsed_menus)
             continue
 
         # wide format
@@ -173,6 +183,8 @@ def _collect_mealplan_rows(rows):
             grouped[key]["menus"].extend(menus)
         if not found_any:
             skipped.append({"row": idx, "reason": "끼니/메뉴 정보를 찾을 수 없음"})
+    order={"조식":0,"중식":1,"석식":2}
+    grouped=dict(sorted(grouped.items(),key=lambda item:(item[0][0],order.get(item[0][1],3))))
     return grouped, skipped
 
 
@@ -211,7 +223,8 @@ def monthly_mealplan_create(request):
     if request.method == "POST":
         messages.info(request, "월간 식단은 엑셀 업로드 또는 주/일간 식단 등록 화면에서 입력해 주세요.")
         return redirect("meals:mealplan_list")
-    return render(request, "meals/monthly_mealplan_create.html")
+    from .views import mealplan_list
+    return mealplan_list(request)
 
 
 def parse_date_val(date_val):
@@ -530,17 +543,39 @@ def mealplan_bulk_upload(request):
     if request.method == "GET":
         return render(request, "meals/mealplan_bulk_upload.html")
 
+    if request.POST.get('hangul_preview'):
+        from django.core import signing
+        try:
+            payload = signing.loads(request.POST['hangul_preview'], salt='hangul-mealplan', max_age=600)
+            if payload['user'] != request.user.pk or request.POST.get('confirm') != 'yes':
+                raise ValueError('미리보기 내용을 확인하고 저장에 동의하세요.')
+            grouped, skipped = _collect_mealplan_rows(payload['rows'])
+            if skipped or not grouped:
+                raise ValueError('식단 데이터에 오류가 있습니다.')
+            plan_count, menu_count = _save_grouped_mealplans(grouped)
+            messages.success(request, f'한글 식단 등록: {plan_count}끼, 메뉴 {menu_count}건')
+            return redirect('meals:mealplan_list')
+        except (ValueError, KeyError, signing.BadSignature, ValidationError) as exc:
+            messages.error(request, f'저장하지 못했습니다. 파일을 다시 확인하세요: {exc}')
+            return redirect('meals:mealplan_bulk_upload')
+
     uploaded_file = request.FILES.get("mealplan_file") or request.FILES.get("file")
     if not uploaded_file:
         messages.error(request, "CSV 또는 XLSX 파일을 선택해 주세요.")
         return redirect("meals:mealplan_bulk_upload")
-    if not uploaded_file.name.lower().endswith((".xlsx", ".xlsm", ".xltx", ".csv")):
-        messages.error(request, "현재는 .xlsx, .xlsm, .xltx, .csv 파일만 지원합니다.")
+    if not uploaded_file.name.lower().endswith((".xlsx", ".xlsm", ".xltx", ".csv", ".hwp", ".hwpx")):
+        messages.error(request, "XLSX, CSV, HWP, HWPX 파일을 지원합니다.")
         return redirect("meals:mealplan_bulk_upload")
 
     try:
         rows = _read_upload_rows(uploaded_file)
         grouped, skipped = _collect_mealplan_rows(rows)
+        if uploaded_file.name.lower().endswith(('.hwp', '.hwpx')):
+            from django.core import signing
+            if skipped or not grouped:
+                raise ValueError('한글 표의 날짜·끼니·메뉴를 확인하세요.')
+            token = signing.dumps({'user': request.user.pk, 'rows': rows}, salt='hangul-mealplan', compress=True)
+            return render(request, 'meals/hangul_preview.html', {'rows': rows, 'token': token})
         if not grouped:
             messages.error(request, "저장할 식단 데이터를 찾지 못했습니다. 날짜/끼니/메뉴명 컬럼을 확인해 주세요.")
             return redirect("meals:mealplan_bulk_upload")

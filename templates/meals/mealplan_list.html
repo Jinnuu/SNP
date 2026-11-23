@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="{% static 'css/sp_final_fix_v2.css' %}?v=sprint7-final-fix-v2">
 <style>
   .sp-meal-line { margin-bottom: 6px; }
+  .sp-calendar td.selected-week { background: #eef3f5; outline: 1px solid #64748b; outline-offset: -1px; }
   .sp-meal-line b.breakfast { background: #e7f5ff; color: #1971c2; border: 1px solid #a5d8ff; }
   .sp-meal-line b.lunch { background: #ebfbee; color: #2b8a3e; border: 1px solid #b2f2bb; }
   .sp-meal-line b.dinner { background: #fff4e6; color: #d9480f; border: 1px solid #ffd8a6; }
@@ -16,10 +17,11 @@
 
 {% block content %}<div hidden>{% csrf_token %}</div>
 <div class="sp-page">
+{% include "meals/_planning_tabs.html" %}
   <section class="sp-hero">
     <div>
       <p class="sp-kicker">Meal Calendar</p>
-      <h1>월간 식단표</h1>
+      <h1>{% if editor_scope == "week" %}주간 식단표{% else %}월간 식단표{% endif %}</h1>
       <p>날짜별 조식·중식·석식을 확인하고, 식단 등록·예측·발주로 연결합니다.</p>
     </div>
     <div class="sp-actions">
@@ -28,9 +30,9 @@
         {% csrf_token %}
         <button type="submit" class="sp-btn">식재료 재고 차감</button>
       </form>
-      <a class="sp-btn" href="{% url 'meals:mealplan_create' %}">일간식단 등록</a>
-      <a class="sp-btn" href="{% url 'meals:weekly_mealplan_create' %}">주간식단 등록</a>
-      <a class="sp-btn" href="{% url 'meals:monthly_mealplan_create' %}">월간식단 등록</a>
+
+
+
       <a class="sp-btn" href="{% url 'meals:mealplan_bulk_upload' %}">CSV/XLSX 일괄등록</a>
       <form method="post" action="{% url 'meals:bulk_delete_mealplans' %}" style="display:inline;"
             onsubmit="return confirm('{{ selected_year }}년 {{ selected_month }}월의 식단을 모두 삭제하시겠습니까?\n이 작업은 되돌릴 수 없습니다.');">
@@ -44,6 +46,16 @@
   </section>
 
   <section class="sp-card">
+    {% if week_start %}<p><strong>{{ week_start|date:'Y-m-d' }} ~ {{ week_end|date:'Y-m-d' }}</strong></p>
+    <a class="sp-btn" href="{% url 'meals:weekly_mealplan_create' %}?start_date={{ prev_week|date:'Y-m-d' }}">이전 주</a>
+    <a class="sp-btn" href="{% url 'meals:weekly_mealplan_create' %}?start_date={{ next_week|date:'Y-m-d' }}">다음 주</a>{% endif %}
+    <label for="editor-date">편집할 날짜 · 메뉴 검색</label>
+    <input id="editor-date" type="date" value="{{ focus_date }}">
+    <button type="button" class="sp-btn" onclick="openSelectedMealDate()">선택 날짜 편집</button>
+    <p class="sp-note">월간 달력에서 날짜를 눌러 같은 편집 창을 사용합니다. 메뉴 추가·삭제는 즉시 저장됩니다.</p>
+    {% if next_monday and editor_scope != "week" %}<p>다음 월요일 조식·중식</p><button type="button" class="sp-cell-button" data-date="{{ next_monday|date:'Y-m-d' }}" data-meal-type="조식" data-breakfast='{{ next_monday_breakfast|escape }}' data-lunch='{{ next_monday_lunch|escape }}' data-dinner='{{ next_monday_dinner|escape }}' onclick="openMealModal(this)">{{ next_monday|date:'m/d' }} 식단 편집</button>{% endif %}
+  </section>
+  <section class="sp-card">
     <div class="sp-card-head">
       <div>
         <p class="sp-kicker">Search</p>
@@ -51,6 +63,9 @@
       </div>
     </div>
 
+{% if editor_scope == 'week' %}
+<form method="get" class="sp-filter"><label>조회할 주<input type="date" name="start_date" value="{{ week_start|date:'Y-m-d' }}"></label><button type="submit" class="sp-btn primary">주간 조회</button></form>
+{% else %}
     <form method="get" class="sp-filter" style="grid-template-columns: 1fr 1fr auto auto;">
       <div class="sp-field">
         <label>조회 연도</label>
@@ -71,28 +86,29 @@
       <button type="submit" class="sp-btn primary">조회</button>
       <a class="sp-btn" href="{% url 'meals:mealplan_list' %}">오늘로 이동</a>
     </form>
+{% endif %}
   </section>
 
   <section class="sp-card">
     <div class="sp-card-head">
       <div>
         <p class="sp-kicker">Meal Calendar</p>
-        <h2>{{ selected_year }}년 {{ selected_month }}월 식단표</h2>
+        <h2>{% if editor_scope == "week" %}{{ week_start|date:"m/d" }} ~ {{ week_end|date:"m/d" }} 식단표{% else %}{{ selected_year }}년 {{ selected_month }}월 식단표{% endif %}</h2>
       </div>
-      <p class="sp-note">셀을 클릭하면 일간 식단 관리 모달에서 편집합니다. 메뉴 입력 시 아래 후보를 클릭해 빠르게 선택할 수 있습니다.</p>
+      <p class="sp-note">셀을 클릭하면 선택 날짜 식단 편집 모달에서 편집합니다. 메뉴 입력 시 아래 후보를 클릭해 빠르게 선택할 수 있습니다.</p>
     </div>
 
     <div class="sp-table-wrap">
       <table class="sp-calendar">
         <thead>
-          <tr><th>일</th><th>월</th><th>화</th><th>수</th><th>목</th><th>금</th><th>토</th></tr>
+          <tr>{% if editor_scope == "week" %}{% for weekday in weekdays %}<th>{{ weekday }}</th>{% endfor %}{% else %}<th>일</th><th>월</th><th>화</th><th>수</th><th>목</th><th>금</th><th>토</th>{% endif %}</tr>
         </thead>
         <tbody>
           {% for week in calendar_weeks %}
             <tr>
               {% for cell in week %}
                 {% if cell %}
-                  <td class="{% if cell.is_today %}today{% endif %}">
+                  <td class="{% if cell.is_today %}today{% endif %} {% if cell.is_selected_week %}selected-week{% endif %}">
                     <button
                       type="button"
                       class="sp-cell-button"
@@ -141,7 +157,7 @@
 <div class="sp-meal-modal-backdrop" id="mealModalBackdrop">
   <div class="sp-meal-modal" role="dialog" aria-modal="true">
     <div class="sp-meal-modal-head">
-      <h2 id="mealModalTitle">일간 식단 관리</h2>
+      <h2 id="mealModalTitle">선택 날짜 식단 편집</h2>
       <button type="button" class="sp-meal-modal-close" onclick="closeMealModal()">×</button>
     </div>
 
@@ -240,9 +256,17 @@ function renderMealTokens(mealType, menus) {
   });
 }
 
+function openSelectedMealDate() {
+  const date = document.getElementById('editor-date').value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { alert('날짜를 선택하세요.'); return; }
+  const button = Array.from(document.querySelectorAll('[data-date]')).find(el => el.dataset.date === date);
+  if (button) { openMealModal(button); return; }
+  window.location.href = "{% url 'meals:mealplan_create' %}?date=" + encodeURIComponent(date);
+}
+
 function openMealModal(button) {
   currentMealDate = button.dataset.date;
-  document.getElementById("mealModalTitle").textContent = `${currentMealDate} 일간 식단 관리`;
+  document.getElementById("mealModalTitle").textContent = `${currentMealDate} 선택 날짜 식단 편집`;
   renderMealTokens("조식", parseMealData(button.dataset.breakfast));
   renderMealTokens("중식", parseMealData(button.dataset.lunch));
   renderMealTokens("석식", parseMealData(button.dataset.dinner));
@@ -413,6 +437,7 @@ document.addEventListener("keydown", function (event) {
 });
 
 document.addEventListener("DOMContentLoaded", function () {
+  {% if editor_scope == 'day' and focus_date %}openSelectedMealDate();{% endif %}
   ["breakfast", "lunch", "dinner"].forEach((key) => {
     const input = document.getElementById(`mealInput-${key}`);
     if (!input) return;

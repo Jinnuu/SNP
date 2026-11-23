@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}소비조합 거래처 현황 | SNP{% endblock %}
+{% block title %}공급업체·거래처 현황 | SNP{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/sp_final.css' %}?v=sprint7-supplier-v1">
@@ -47,12 +47,13 @@
   <section class="sp-hero">
     <div>
       <p class="sp-kicker">Supplier Management</p>
-      <h1>소비조합 거래처 현황</h1>
+      <h1>공급업체·거래처 현황</h1>
       <p>급식 및 식자재 납품 업체(거래처) 정보 및 거래 품목을 통합 관리합니다.</p>
     </div>
     <div class="sp-actions">
       {% if can_manage %}<button type="button" class="sp-btn primary" onclick="openAddModal()">+ 신규 거래처 등록</button>{% endif %}
       <button type="button" class="sp-btn" onclick="window.print()">업체현황 인쇄</button>
+      <a class="sp-btn" href="?format=xlsx&amp;q={{ query|urlencode }}">업체현황 Excel</a>
       <a class="sp-btn" href="{% url 'procurement:order_from_mealplan' %}">식단기반 발주</a>
       <a class="sp-btn" href="{% url 'procurement:order_list' %}">발주 목록</a>
     </div>
@@ -69,6 +70,7 @@
     </div>
   {% endif %}
 
+  <p class="sp-note">등록 거래처 {{ total_suppliers }}곳 · 발주 계정 연결 {{ linked_count }}곳 · 거래 건수와 최근 거래일은 실제 발주 이력 기준입니다.</p>
   <!-- Search & Filter Card -->
   <section class="sp-card">
     <div class="sp-card-head">
@@ -109,20 +111,20 @@
             <th style="width: 130px;">전화번호</th>
             <th style="width: 120px;">팩스</th>
             <th style="width: 130px;">핸드폰</th>
-            <th>비고(이메일)</th>
+            <th>누적 발주 / 최근 거래</th><th>비고(이메일)</th>
             <th style="width: 120px;">관리</th>
           </tr>
         </thead>
         <tbody>
           {% for supplier in suppliers %}
             <tr>
-              <td><span class="sp-supplier-tag">{{ supplier.category|default:"부식업체" }}</span></td>
+              <td><span class="sp-supplier-tag">{{ supplier.category|default:"미분류" }}</span></td>
               <td><strong>{{ supplier.name }}</strong></td>
               <td class="left">{{ supplier.business_items|default:"-" }}</td>
               <td>{{ supplier.phone_number|default:"-" }}</td>
               <td>{{ supplier.fax|default:"-" }}</td>
               <td>{{ supplier.mobile|default:"-" }}</td>
-              <td class="left">{{ supplier.remarks|default:"-" }}</td>
+              <td>{{ supplier.order_count }}건<br>{{ supplier.last_order_at|date:"Y-m-d"|default:"거래 이력 없음" }}</td><td class="left">{{ supplier.remarks|default:"-" }}</td>
               <td>
                 {% if can_manage %}<div style="display: flex; gap: 4px; justify-content: center;">
                   <button
@@ -140,7 +142,7 @@
             </tr>
           {% empty %}
             <tr>
-              <td colspan="8" style="padding: 40px; text-align: center; color: #868e96;">
+              <td colspan="9" style="padding: 40px; text-align: center; color: #868e96;">
                 등록된 거래처 정보가 없습니다. [+ 신규 거래처 등록] 버튼을 눌러 등록해 주세요.
               </td>
             </tr>

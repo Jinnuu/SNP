@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% block title %}조직·소속 관리 | SNP{% endblock %}
+{% block content %}<div class="container py-4"><h1>조직·소속 관리</h1>
+<p>최고관리자는 조직과 조직 관리자를 승인합니다. 영양사 관리자·공급업체 관리자는 자기 조직 구성원만 관리합니다.</p>
+<p class="alert alert-info">현재 내부 식단·재고 업무는 하나의 급식시설에만 명시적으로 연결할 수 있습니다. 여러 급식시설의 업무 데이터가 분리되었다는 의미는 아닙니다.</p>
+<div class="table-responsive"><table class="table"><thead><tr><th>조직</th><th>유형</th><th>확인 상태</th></tr></thead><tbody>
+{% for org in organizations %}<tr><td><a href="{% url 'organization_detail' org.pk %}">{{ org.name }}</a></td><td>{{ org.get_kind_display }}</td><td>{{ org.get_status_display }}</td></tr>{% empty %}<tr><td colspan="3">연결된 조직이 없습니다. 기존 계정·권한은 그대로 유지됩니다.</td></tr>{% endfor %}
+</tbody></table></div><a href="{% url 'workspaces' %}">업무 영역 선택</a></div>{% endblock %}

@@ -28,13 +28,13 @@ def cooking_sheet(plan, line_notes=None):
         recipes = list(menu.recipes.select_related('ingredient__supplier').order_by('ingredient__name', 'pk'))
         if not recipes:
             warnings.append(f'{menu.name}: 레시피가 없습니다.')
-            rows.append({'menu': menu.name, 'ingredient': '레시피 누락', 'notes': menu.cooking_notes})
+            rows.append({'menu': menu.name, 'ingredient': '레시피 누락', 'notes': (menu.cooking_notes or '')})
         for recipe in recipes:
             ing = recipe.ingredient
             row = dict(recipe_id=recipe.pk, menu=menu.name, ingredient=ing.name, per_person=recipe.required_amount,
                        recipe_unit=recipe.unit or ing.unit, unit=ing.unit,
                        total=None, package=None, package_unit='', specification='', supplier='',
-                       notes=menu.cooking_notes, remark=line_notes.get(str(recipe.pk), ''))
+                       notes=(menu.cooking_notes or ''), remark=line_notes.get(str(recipe.pk), ''))
             try:
                 amount = quantity(recipe.required_amount, '1인분 기준량', positive=True)
                 # Validate compatibility even before headcount confirmation.
@@ -47,7 +47,7 @@ def cooking_sheet(plan, line_notes=None):
                 if spec is None:
                     raise ValidationError('명시적 납품규격이 없습니다.')
                 size = convert(quantity(spec.base_quantity, '포장 내용량', positive=True), spec.base_unit, ing.unit)
-                row.update(specification=spec.label, supplier=ing.supplier.name,
+                row.update(specification=spec.label, specification_short=f"{display_quantity(spec.base_quantity)} {spec.base_unit}/{spec.order_unit}", supplier=ing.supplier.name,
                            package_unit=spec.order_unit)
                 if not spec.order_unit.strip():
                     raise ValidationError('포장 단위가 없습니다.')

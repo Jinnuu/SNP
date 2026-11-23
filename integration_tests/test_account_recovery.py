@@ -65,7 +65,7 @@ class AccountRecoveryContracts(TestCase):
         data={'username':'new-test','password1':PW,'password2':PW}
         self.assertEqual(self.client.post(reverse('signup'),data).status_code,200)
         self.assertFalse(get_user_model().objects.filter(username='new-test').exists())
-        r=self.client.post(reverse('signup'),{**data,'email':'NEW@example.invalid','is_active':'1','role':'ADMIN'})
+        r=self.client.post(reverse('signup'),{'organization_mode':'CREATE','organization_name':'테스트 소속 조직',**data,'email':'NEW@example.invalid','is_active':'1','role':'ADMIN'})
         self.assertEqual(r.status_code,302)
         u=get_user_model().objects.get(username='new-test');self.assertEqual(u.email,'new@example.invalid');self.assertFalse(u.is_active);self.assertEqual(u.role,'NUTRITIONIST')
 

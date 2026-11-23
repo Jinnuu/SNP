@@ -6,7 +6,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.db import transaction
 from django.db.models.deletion import ProtectedError
-from django.db.models import Q
+from django.db.models import Q, Count, Max
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 from .models import Supplier
@@ -46,12 +46,16 @@ class SupplierProfileForm(forms.ModelForm):
 @require_GET
 def supplier_list(request):
     query = request.GET.get('q', '').strip()
-    suppliers = Supplier.objects.select_related('user').all()
+    suppliers = Supplier.objects.select_related('user').annotate(order_count=Count('user__purchase_orders',distinct=True),last_order_at=Max('user__purchase_orders__created_at')).order_by('category','name','pk')
     if query:
         suppliers = suppliers.filter(Q(name__icontains=query) | Q(category__icontains=query) |
             Q(business_items__icontains=query) | Q(phone_number__icontains=query) |
             Q(mobile__icontains=query) | Q(remarks__icontains=query))
+    if request.GET.get('format') == 'xlsx':
+        from .reference_exports import supplier_workbook
+        return supplier_workbook(suppliers)
     return render(request, 'procurement/supplier_list.html', {
+        'linked_count':Supplier.objects.filter(user__isnull=False).count(),'total_suppliers':Supplier.objects.count(),
         'suppliers': suppliers, 'query': query, 'can_manage': _can_manage(request.user),
         'available_accounts': eligible_order_accounts(get_user_model().objects.filter(role='SUPPLIER', supplier_profile__isnull=True)).order_by('name'),
     })

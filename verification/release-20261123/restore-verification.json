@@ -1,0 +1,23 @@
+{
+  "backup_restored": true,
+  "existing_business_tables_identical": true,
+  "migration_metadata_additions": {
+    "django_content_type": {
+      "before": 41,
+      "after": 42
+    },
+    "django_migrations": {
+      "before": 59,
+      "after": 60
+    },
+    "forecasting_forecastjob": {
+      "before": null,
+      "after": 0
+    },
+    "auth_permission": {
+      "before": 164,
+      "after": 168
+    }
+  },
+  "bootstrap_accounts_unchanged": true
+}

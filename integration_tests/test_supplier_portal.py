@@ -45,24 +45,23 @@ class PortalContracts(TestCase):
     def step(self,state,revision,**kwargs):
         return update_fulfillment(self.vendor,self.order.pk,state=state,revision=revision,**kwargs)
 
-    def test_dietitian_signup_auto_no_admin(self):
+    def test_organization_signup_pending_no_admin(self):
         with override_settings(ACCOUNT_APPROVAL_MODE='auto'):
-            r=self.client.post(reverse('signup'),{'username':'fresh-new-d','email':'d@example.invalid','signup_type':'DIETITIAN','password1':PW,'password2':PW,'role':'MAIN_ADMIN','is_superuser':'1'})
+            r=self.client.post(reverse('signup'),{'organization_mode':'CREATE','organization_name':'테스트 소속 조직','username':'fresh-new-d','email':'d@example.invalid','signup_type':'DIETITIAN','password1':PW,'password2':PW,'role':'MAIN_ADMIN','is_superuser':'1'})
         self.assertEqual(r.status_code,302);u=User.objects.get(username='fresh-new-d')
-        self.assertTrue(u.is_active);self.assertEqual(roles(u),{'DIETITIAN'});self.assertFalse(u.is_superuser)
+        self.assertFalse(u.is_active);self.assertEqual(roles(u),{'DIETITIAN'});self.assertFalse(u.is_superuser)
 
     def test_supplier_signup_requires_company_and_contact(self):
         data={'username':'fresh-new-s','email':'s@example.invalid','signup_type':'SUPPLIER','password1':PW,'password2':PW}
         self.assertEqual(self.client.post(reverse('signup'),data).status_code,200)
         self.assertFalse(User.objects.filter(username='fresh-new-s').exists())
         with override_settings(ACCOUNT_APPROVAL_MODE='auto'):
-            self.assertEqual(self.client.post(reverse('signup'),{**data,'company_name':'신청 업체','contact_name':'담당자','contact_phone':'02-0000-0000'}).status_code,302)
-        u=User.objects.get(username='fresh-new-s');self.assertEqual(roles(u),{'SUPPLIER'});self.assertTrue(u.is_active)
+            self.assertEqual(self.client.post(reverse('signup'),{'organization_mode':'CREATE','organization_name':'테스트 소속 조직',**data,'company_name':'신청 업체','contact_name':'담당자','contact_phone':'02-0000-0000'}).status_code,302)
+        u=User.objects.get(username='fresh-new-s');self.assertEqual(roles(u),{'SUPPLIER'});self.assertFalse(u.is_active)
         self.assertEqual(u.portal_membership.status,'PENDING');self.assertIsNone(u.portal_membership.supplier_id)
         self.assertFalse(Supplier.objects.filter(name='신청 업체').exists())
-        self.client.logout();self.assertTrue(self.client.login(username=u.username,password=PW))
-        self.assertContains(self.client.get(reverse('procurement:portal_home')),'소속 확인')
-        self.assertEqual(self.client.get(reverse('procurement:portal_orders')).status_code,403)
+        self.client.logout();self.assertFalse(self.client.login(username=u.username,password=PW))
+        self.assertEqual(u.organization_membership.status,'PENDING')
 
     def test_signup_invalid_type_cannot_gain_roles(self):
         for kind in ('MAIN_ADMIN','SUB_ADMIN','SYSTEM_ADMIN','invented'):
@@ -109,7 +108,11 @@ class PortalContracts(TestCase):
 
     def test_pending_membership_denies_all_data_routes(self):
         self.member.status='PENDING';self.member.save()
-        for url in [reverse('procurement:portal_orders'),reverse('procurement:portal_detail',args=[self.order.pk]),reverse('procurement:portal_export',args=[self.order.pk])]:
+        page=self.client.get(reverse('procurement:portal_orders'))
+        self.assertContains(page,'소속 확인')
+        self.assertNotContains(page,'신선 A 재료')
+        self.assertEqual(self.client.get(reverse('procurement:portal_orders'),{'format':'json'}).status_code,403)
+        for url in [reverse('procurement:portal_detail',args=[self.order.pk]),reverse('procurement:portal_export',args=[self.order.pk])]:
             self.assertEqual(self.client.get(url).status_code,403)
         self.assertContains(self.client.get(reverse('procurement:portal_home')),'발주서·수주 데이터를 볼 수 없습니다')
 

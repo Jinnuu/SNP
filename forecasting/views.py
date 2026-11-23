@@ -14,13 +14,14 @@ from pathlib import Path
 from django.db.models import Case, IntegerField, Value, When
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.http import HttpResponse
 import openpyxl
 from openpyxl.styles import Alignment, Border, Font, Side, PatternFill
 
 from .forms import AttendancePredictionForm, PredictionFilterForm
 from .models import AttendancePrediction
-from .services.ingredient_calc import get_all_day_requirements
+from .services.ingredient_calc import get_all_day_requirements, get_ingredient_requirements
 from .services.prediction_service import run_attendance_prediction, rerun_attendance_prediction, PredictionConflict
 from meals.models import DietPlan
 from meals.models import DietPlan, DietMenu, Menu, Recipe
@@ -212,16 +213,17 @@ def prediction_list_view(request):
 
 
 def ingredient_requirement_view(request):
-    selected_date = request.GET.get("date", date.today().isoformat())
-    requirements = get_all_day_requirements(selected_date)
-
-    context = {
-        "requirements": requirements,
-        "selected_date": selected_date,
-        "is_all_day": True,
-    }
-
-    return render(request, "forecasting/required_ingredient_list.html", context)
+    selected_date=request.GET.get('date') or request.GET.get('target_date') or timezone.localdate().isoformat()
+    meal=request.GET.get('meal_type','')
+    try:
+        target=date.fromisoformat(selected_date)
+        if meal and meal not in ['breakfast','lunch','dinner','조식','중식','석식']:raise ValueError()
+    except ValueError:
+        from django.http import HttpResponseBadRequest
+        return HttpResponseBadRequest('날짜와 식사 구분을 확인하세요.')
+    requirements=get_ingredient_requirements(target,meal)if meal else get_all_day_requirements(target)
+    item_rows=[dict(data,name=name)for name,data in requirements['items'].items()]
+    return render(request,'forecasting/required_ingredient_list.html',{'requirements':requirements,'ingredient_rows':item_rows,'selected_date':str(target),'selected_meal':meal,'is_all_day':not meal})
 
 
 def get_monday_sunday_range(date_str):
@@ -280,7 +282,7 @@ def export_weekly_forecast_excel(request):
             item['date'].isoformat(), item['weekday'], item['meal_type'], ', '.join(item['menus']),
             item['predicted_count'] if item['predicted_count'] is not None else '미생성',
             item['manual_count'], item['final_count'] if item['final_count'] is not None else '미확정',
-            item['actual_count'] if item['actual_count'] is not None else '미입력',
+            (str(item['actual_count'])+' (전시 예시)') if item.get('synthetic_actual') else (item['actual_count'] if item['actual_count'] is not None else '미입력'),
             round(item['error_rate'], 1) if item['error_rate'] is not None else '산출 불가',
         ])
 

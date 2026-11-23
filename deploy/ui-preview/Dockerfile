@@ -13,7 +13,7 @@ COPY --from=clean_runtime / /
 ENV PATH=/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin LANG=C.UTF-8
 USER root
 WORKDIR /srv/snp
-RUN python -m pip install --no-cache-dir --no-deps gunicorn==26.2.0 xlrd==2.0.2 xlwt==1.3.0 redis==8.1.0
+RUN python -m pip install --no-cache-dir --no-deps gunicorn==26.2.0 xlrd==2.0.2 xlwt==1.3.0 redis==8.1.0 olefile==0.47
 COPY accounts accounts
 COPY config config
 COPY forecasting forecasting

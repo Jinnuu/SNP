@@ -70,12 +70,12 @@ def workbook(sheets):
         row_number = 3
         previous_menu = None
         for row in sheet['rows']:
-            remark = '\n'.join(filter(None, [row.get('notes',''),row.get('remark','')]))
-            if row.get('package') is not None:
-                remark += ('\n' if remark else '') + f"{display_quantity(row['package'])} {row['package_unit']} 사용분 / {row['specification']}"
+            remark = row.get('remark','')
             ingredient = row['ingredient']
             if row.get('per_person') is not None:
                 ingredient += f"\n1인량 {display_quantity(row['per_person'])} {row['recipe_unit']}"
+            if row.get('specification_short'):
+                ingredient += '\n규격 ' + row['specification_short']
             total = '계산 불가' if row.get('total') is None else f"{display_quantity(row['total'])} {row['unit']}"
             # Never silently clip a long instruction into a fixed-height row:
             # split it into continuation lines, each with date/menu context.
@@ -106,7 +106,7 @@ def workbook(sheets):
                 previous_menu=row['menu']
             evidence.append([str(plan.target_date),plan.meal_type,row['menu'],row['ingredient'],
                 row.get('per_person'),row.get('recipe_unit'),row.get('total'),row.get('unit'),
-                row.get('package'),row.get('package_unit'),row.get('specification'),row.get('supplier'),row.get('remark','')])
+                row.get('package'),row.get('package_unit'),row.get('specification'),row.get('supplier'),row.get('remark',''),row.get('notes','')])
         notes = [('재고 사용 지시', instruction.inventory_instructions),
                  ('현장 조리 지시·비고', instruction.instructions),
                  ('계산 안내','현재 최종 확정 식수로 재계산. 포장 환산은 사용량이며 발주 올림량과 다름. 단위·계산근거는 계산근거 시트 참조. 재고 자동 차감 없음.')]
@@ -139,7 +139,7 @@ def workbook(sheets):
         ws.page_margins=PageMargins(left=.7,right=.7,top=.75,bottom=.75,header=.3,footer=.3)
         ws.oddFooter.center.text='&P / &N'
     calc=wb.create_sheet('계산근거')
-    calc.append(['날짜','식사','메뉴','재료','1인량','기준 단위','총량','재고 단위','포장 환산량','포장 단위','납품규격','업체','재료별 비고'])
+    calc.append(['날짜','식사','메뉴','재료','1인량','기준 단위','총량','재고 단위','포장 환산량','포장 단위','납품규격','업체','재료별 비고','메뉴 조리 정보(별도 참고)'])
     for values in evidence:
         calc.append(values)
     for row in calc:
@@ -148,7 +148,7 @@ def workbook(sheets):
             cell.alignment=Alignment(wrap_text=True,vertical='top')
             cell.font=Font(name='맑은 고딕',size=11)
             if isinstance(cell.value,Decimal):cell.number_format='0.######'
-    for col in 'ABCDEFGHIJKLM':calc.column_dimensions[col].width=20
+    for col in 'ABCDEFGHIJKLMN':calc.column_dimensions[col].width=20
     calc.print_title_rows='1:1'
     calc.freeze_panes='E2'
     calc.page_setup.orientation='landscape'

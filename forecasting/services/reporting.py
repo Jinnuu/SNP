@@ -24,12 +24,13 @@ def weekly_rows(monday, sunday):
         invalid_actual = actual is not None and actual < 0
         if invalid_actual:
             actual = None
-        error = ((predicted - actual) / actual) * 100 if predicted is not None and actual is not None and actual > 0 else None
+        synthetic_actual = bool(forecast and isinstance(forecast.reference_data, dict) and forecast.reference_data.get('actual_source') == 'exhibition_synthetic')
+        error = ((predicted - actual) / actual) * 100 if predicted is not None and actual is not None and actual > 0 and not synthetic_actual else None
         same_day = [p for p in plans if p.target_date == plan.target_date]
         rows.append({'date': plan.target_date, 'weekday': '월화수목금토일'[plan.target_date.weekday()],
                      'meal_type': plan.meal_type, 'menus': [dm.menu.name for dm in plan.diet_menus.all()],
                      'predicted_count': predicted, 'manual_count': plan.headcount,
                      'final_count': plan.final_headcount, 'actual_count': actual,
-                     'invalid_actual': invalid_actual, 'error_rate': error,
+                     'synthetic_actual': synthetic_actual, 'invalid_actual': invalid_actual, 'error_rate': error,
                      'is_first_of_day': plan.pk == same_day[0].pk, 'day_span': len(same_day)})
     return rows

@@ -7,6 +7,7 @@ from django.core.exceptions import PermissionDenied
 from accounts.models import User
 from accounts.rbac import can
 from accounts.access_service import audit, policy_lock, AccessRejected
+from accounts.organizations import denied_audit
 from .models import Supplier, SupplierMembership, SupplierFulfillment, SupplierDeliveryLine, PurchaseOrder
 
 TRANSITIONS = {
@@ -29,9 +30,14 @@ def verified_membership(user, lock=False):
         raise PermissionDenied('업체 소속 확인이 완료된 후 이용할 수 있습니다.')
     if membership.supplier.user.role != 'SUPPLIER':
         raise PermissionDenied('거래처 연동 계정을 확인해야 합니다.')
+    from accounts.models import OrganizationMembership
+    organization = OrganizationMembership.objects.select_related('organization').filter(user=user).first()
+    if organization and organization.organization.supplier_id != membership.supplier_id:
+        raise PermissionDenied('조직과 공급업체 연결이 일치하지 않습니다. 관리자 확인이 필요합니다.')
     return membership
 
 
+@denied_audit
 @transaction.atomic
 def review_membership(actor, pk, supplier_id, revision, *, create_company=False, reject=False, note=''):
     policy_lock()
@@ -42,6 +48,9 @@ def review_membership(actor, pk, supplier_id, revision, *, create_company=False,
     from accounts.rbac import is_main,is_admin_identity
     if not is_main(actor) and is_admin_identity(member.account):
         raise AccessRejected('최고관리자만 관리자 계정의 업체 연결을 변경할 수 있습니다.')
+    from accounts.models import OrganizationMembership
+    if OrganizationMembership.objects.filter(user=member.account).exists():
+        raise AccessRejected('조직에 연결된 계정은 조직·소속 관리에서 처리하세요.', code='organization_connection')
     if revision != member.revision or len(note)>500:
         raise AccessRejected('다른 관리자가 변경했습니다. 입력값을 확인하고 새로고침하세요.', code='conflict')
     before={'status':member.status,'supplier':member.supplier_id}

@@ -14,3 +14,11 @@ DOREMI.png
 
 # User-local credential helper is not an image input.
 change_password.sh
+
+# Shared fixture/reference files are local inputs, never image assets.
+temp/
+
+# Research, submission documents and test evidence are not runtime image inputs.
+model/
+docs_grad/
+verification/

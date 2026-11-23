@@ -62,3 +62,10 @@ db.sqlite3
 
 # User-provided design reference contains third-party branding and contacts.
 /DOREMI.png
+
+# Personal research/job-search files unrelated to the SNP application.
+/docs_grad/
+
+# User-shared fixtures and business document examples (local only).
+temp/
+model/

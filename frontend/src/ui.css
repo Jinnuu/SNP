@@ -360,3 +360,112 @@ html[data-snp-mode=civic] .snp-workspace label.form-label {color:var(--snp-text)
   display:block;min-height:0;max-height:none;height:100%;align-self:stretch;object-fit:cover;
  }
 }
+
+/* Monthly meal dates occupy the same top-aligned line regardless of menu count. */
+html[data-snp-mode=civic] .snp-workspace .sp-calendar td {vertical-align:top;}
+html[data-snp-mode=civic] .snp-workspace .sp-calendar button.sp-cell-button {
+ display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;min-height:148px;height:100%;
+}
+html[data-snp-mode=civic] .snp-workspace .sp-calendar .sp-day-top {
+ flex:0 0 28px;height:28px;min-height:28px;line-height:28px;align-items:center;
+}
+
+.meal-planning-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--snp-line)}
+.meal-planning-tabs a{display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border:1px solid var(--snp-line);text-decoration:none;background:#fff}
+.meal-planning-tabs a[aria-current=page]{background:var(--snp-accent);color:#fff!important;font-weight:700}
+
+/* Screenshot review 2026-11-23: align the existing Civic work surfaces. */
+@media screen {
+ html[data-snp-mode=civic] .snp-workspace .sp-hero {
+  display:flex;flex-direction:column;align-items:stretch;gap:12px;margin:0 0 20px;
+ }
+ html[data-snp-mode=civic] .snp-workspace .sp-hero > div {min-width:0;}
+ html[data-snp-mode=civic] .snp-workspace .sp-hero p {max-width:none;margin:6px 0;}
+ html[data-snp-mode=civic] .snp-workspace .sp-actions {
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;min-width:0;
+ }
+ html[data-snp-mode=civic] .snp-workspace .sp-card-head {
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;
+ }
+ html[data-snp-mode=civic] .snp-workspace .sp-card-head > div {min-width:0;}
+ html[data-snp-mode=civic] .snp-workspace .sp-card-head :is(h2,h3),
+ html[data-snp-mode=civic] .snp-workspace .sp-card > h2:first-child {margin:0;}
+ html[data-snp-mode=civic] .snp-workspace .sp-card-head .sp-kicker {margin:0 0 6px;}
+ html[data-snp-mode=civic] .snp-workspace .sp-field {min-width:0;}
+ html[data-snp-mode=civic] .snp-workspace .sp-filter {align-items:end;}
+ html[data-snp-mode=civic] .snp-workspace .sp-field > :is(input,select) {width:100%;min-height:36px;}
+ html[data-snp-mode=civic] .snp-workspace #smart-date-range {
+  display:grid!important;grid-template-columns:160px 160px minmax(280px,1fr) auto;gap:12px!important;
+ }
+ html[data-snp-mode=civic] .snp-workspace #smart-date-range .sp-field {min-width:0!important;}
+ html[data-snp-mode=civic] .snp-workspace #smart-date-range .sp-field > div {height:auto!important;min-height:36px;}
+ html[data-snp-mode=civic] .snp-workspace #smart-date-range > div:last-child {align-self:end;}
+ html[data-snp-mode=civic] .snp-workspace #forecast-range-panel {margin:16px 0;}
+ html[data-snp-mode=civic] .snp-workspace #forecast-range-status,
+ html[data-snp-mode=civic] .snp-workspace #ai-headcount-status {margin:8px 0 12px;}
+ html[data-snp-mode=civic] .snp-workspace .smart-order-table {min-width:1160px;table-layout:auto;}
+ html[data-snp-mode=civic] .snp-workspace .sp-table-wrap > .snp-table-frame {margin:0;border:0;}
+ html[data-snp-mode=civic] .snp-workspace .sp-summary-box {padding:20px;gap:16px;margin-top:20px;}
+ html[data-snp-mode=civic] .snp-workspace .sp-summary-box h3 {font-size:14px;margin:0 0 8px;}
+ html[data-snp-mode=civic] .snp-workspace .sp-summary-box strong {font-size:24px;}
+ html[data-snp-mode=civic] .snp-workspace .sp-summary-box .equals {font-size:24px;}
+}
+@media screen and (min-width:961px) and (max-width:1250px) {
+ html[data-snp-mode=civic] .snp-workspace #smart-date-range {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media screen and (max-width:960px) {
+ html[data-snp-mode=civic] .snp-shell .snp-header {grid-template-columns:minmax(0,1fr) auto;gap:12px;}
+ html[data-snp-mode=civic] .snp-shell .snp-brand {grid-column:1;grid-row:1;min-width:0;}
+ html[data-snp-mode=civic] .snp-shell .snp-brand strong {white-space:nowrap;font-size:18px;}
+ html[data-snp-mode=civic] .snp-shell .snp-brand small {display:none;}
+ html[data-snp-mode=civic] .snp-shell .snp-nav-toggle {grid-column:2;grid-row:1;min-height:36px;}
+ html[data-snp-mode=civic] .snp-shell .snp-account {grid-column:1/-1;grid-row:2;justify-content:flex-start;gap:8px 16px;white-space:normal;}
+ html[data-snp-mode=civic] .snp-shell .snp-global-search {grid-column:1/-1;grid-row:3;min-width:0;}
+ html[data-snp-mode=civic] .snp-workspace #smart-date-range {grid-template-columns:repeat(2,minmax(0,1fr));}
+ html[data-snp-mode=civic] .snp-workspace #smart-date-range > .sp-field:nth-child(3) {grid-column:1/-1;}
+}
+@media screen and (max-width:600px) {
+ html[data-snp-mode=civic] .snp-workspace .sp-hero .sp-actions {justify-content:flex-start;}
+ html[data-snp-mode=civic] .snp-workspace .sp-actions > :is(a,button) {flex:1 1 130px;text-align:center;}
+ html[data-snp-mode=civic] .snp-workspace .sp-card-head {display:block;}
+ html[data-snp-mode=civic] .snp-workspace .sp-card-head .sp-actions {margin-top:12px;justify-content:flex-start;}
+ html[data-snp-mode=civic] .snp-workspace .sp-card-head > .sp-status {display:inline-block;margin-top:8px;}
+ html[data-snp-mode=civic] .snp-workspace form.sp-filter {display:grid!important;grid-template-columns:minmax(0,1fr)!important;}
+ html[data-snp-mode=civic] .snp-workspace #smart-date-range > div {min-width:0!important;grid-column:auto;}
+ html[data-snp-mode=civic] .snp-workspace #smart-date-range > div:last-child > :is(button,a) {flex:1;text-align:center;}
+ html[data-snp-mode=civic] .snp-workspace .sp-summary-box {padding:16px;}
+}
+@media screen {
+ html[data-snp-mode=civic] .snp-workspace #headcount-filters {
+  display:flex!important;flex-direction:row;flex-wrap:wrap;gap:12px;align-items:flex-end;
+ }
+ html[data-snp-mode=civic] .snp-workspace #headcount-filters > label {
+  display:grid;gap:6px;flex:0 1 220px;
+ }
+ html[data-snp-mode=civic] .snp-workspace #headcount-filters > button {align-self:flex-end;margin-top:0;}
+ html[data-snp-mode=civic] .snp-workspace .card:has(+ a[href*="use_ai"]) {margin-bottom:12px;}
+ html[data-snp-mode=civic] .snp-workspace a[href*="use_ai"] {margin-bottom:8px;}
+}
+@media screen and (max-width:600px) {
+ html[data-snp-mode=civic] .snp-workspace #headcount-filters {display:grid!important;grid-template-columns:minmax(0,1fr);}
+ html[data-snp-mode=civic] .snp-workspace #headcount-filters > label {width:100%;}
+ html[data-snp-mode=civic] .snp-workspace .pf-day-top {display:flex;flex-direction:column;align-items:flex-start;min-height:32px;gap:2px;}
+ html[data-snp-mode=civic] .snp-workspace .pf-today {position:static;display:inline-block;font-size:8px;line-height:12px;padding:0 2px;white-space:nowrap;}
+}
+@media screen {
+ html[data-snp-mode=civic] .snp-workspace form[method=get]:has(select[name=supplier]) {
+  display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-bottom:16px;
+ }
+ html[data-snp-mode=civic] .snp-workspace form[method=get]:has(select[name=supplier]) > label {
+  display:grid;gap:6px;min-width:160px;
+ }
+ html[data-snp-mode=civic] .snp-workspace #quick-inspection-form > .card {gap:12px;}
+ html[data-snp-mode=civic] .snp-workspace #quick-inspection-form > .card > label {display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+ html[data-snp-mode=civic] .snp-workspace #quick-inspection-form > .card > p {margin:0;}
+ html[data-snp-mode=civic] .snp-workspace #quick-inspection-form table {min-width:1100px;}
+}
+
+/* Official download links are inline content, not separate Bootstrap card rows. */
+.snp-shell .snp-workspace .upload-format-guide {display:block!important;line-height:1.8;}
+.snp-shell .snp-workspace .upload-format-guide > a {display:inline-block;margin:4px 8px 4px 0;}
+.snp-shell .snp-workspace .upload-format-guide p {margin:8px 0 0;}

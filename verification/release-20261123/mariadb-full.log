@@ -1,0 +1,297 @@
+System check identified no issues (0 silenced).
+/usr/local/lib/python3.12/site-packages/django/core/management/commands/makemigrations.py:162: RuntimeWarning: Got an error checking a consistent migration history performed for database connection 'default': (1049, "Unknown database 'snp_auth_verification'")
+  warnings.warn(
+No changes detected
+Found 573 test(s).
+Creating test database for alias 'default'...
+System check identified no issues (0 silenced).
+.......................................Recovery queue unavailable.
+.............=== ARTIFACT CHECK ===
+artifact keys: ['model', 'menu_kmeans', 'target', 'best_model_name', 'test_mae']
+artifact target: breakfast
+artifact feature_columns length: 0
+======================
+[Init] SBERT 모델 로딩 중...
+No sentence-transformers model found with name snunlp/KR-SBERT-V40K-klueNLI-augSTS. Creating a new one with mean pooling.
+Warning: SBERT 로드 실패. 텍스트 피처는 제외됩니다. (We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.
+Check your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'.)
+df['date'] dtype: datetime64[ns]
+holiday_df['next_holiday'] dtype: datetime64[ns]
+=== FEATURE CHECK ===
+meal_type: breakfast
+X_input columns: ['lunch', 'dinner', 'weekday', 'is_weekend', 'is_holiday', 'is_day_off', 'tomorrow_is_day_off', 'd_day_holiday', 'menu_cluster', 'emb_mean', 'lag_1', 'lag_2', 'ewm_5']
+artifact feature_columns: []
+X_input shape: (1, 13)
+=====================
+OFFLINE_PIPELINE breakfast: prediction=46
+=== ARTIFACT CHECK ===
+artifact keys: ['model', 'menu_kmeans', 'target', 'best_model_name', 'test_mae']
+artifact target: lunch
+artifact feature_columns length: 0
+======================
+[Init] SBERT 모델 로딩 중...
+No sentence-transformers model found with name snunlp/KR-SBERT-V40K-klueNLI-augSTS. Creating a new one with mean pooling.
+Warning: SBERT 로드 실패. 텍스트 피처는 제외됩니다. (We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.
+Check your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'.)
+df['date'] dtype: datetime64[ns]
+holiday_df['next_holiday'] dtype: datetime64[ns]
+=== FEATURE CHECK ===
+meal_type: lunch
+X_input columns: ['breakfast', 'dinner', 'weekday', 'is_weekend', 'is_holiday', 'is_day_off', 'tomorrow_is_day_off', 'd_day_holiday', 'lag_1', 'lag_2', 'lag_3', 'lag_7', 'ewm_3', 'ewm_7', 'ewm_14', 'menu_cluster', 'emb_mean']
+artifact feature_columns: []
+X_input shape: (1, 17)
+=====================
+OFFLINE_PIPELINE lunch: prediction=219
+=== ARTIFACT CHECK ===
+artifact keys: ['model', 'menu_kmeans', 'target', 'best_model_name', 'test_mae']
+artifact target: dinner
+artifact feature_columns length: 0
+======================
+[Init] SBERT 모델 로딩 중...
+No sentence-transformers model found with name snunlp/KR-SBERT-V40K-klueNLI-augSTS. Creating a new one with mean pooling.
+Warning: SBERT 로드 실패. 텍스트 피처는 제외됩니다. (We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.
+Check your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'.)
+df['date'] dtype: datetime64[ns]
+holiday_df['next_holiday'] dtype: datetime64[ns]
+=== FEATURE CHECK ===
+meal_type: dinner
+X_input columns: ['breakfast', 'lunch', 'weekday', 'is_weekend', 'is_holiday', 'is_day_off', 'tomorrow_is_day_off', 'd_day_holiday', 'd_day_exam', 'lag_1', 'ewm_7', 'd_day_min']
+artifact feature_columns: []
+X_input shape: (1, 12)
+=====================
+.OFFLINE_PIPELINE dinner: prediction=132
+ARTIFACT_SMOKE breakfast: VotingRegressor, 13 features, prediction=48.50973983872329
+ARTIFACT_SMOKE lunch: VotingRegressor, 17 features, prediction=174.10567585269018
+ARTIFACT_SMOKE dinner: StackingRegressor, 12 features, prediction=136.8275649867025
+.................................................................................ss.s..................Initial forecast job 6 failed; use the manual inference screen for diagnosis.
+Initial forecast job 6 failed; use the manual inference screen for diagnosis.
+Initial forecast job 6 failed; use the manual inference screen for diagnosis.
+..........................................................................................................................................................=== ARTIFACT CHECK ===
+artifact keys: ['model', 'feature_columns']
+artifact target: None
+artifact feature_columns length: 1
+======================
+=== FEATURE CHECK ===
+meal_type: breakfast
+X_input columns: ['feature_a']
+artifact feature_columns: ['feature_a']
+X_input shape: (1, 1)
+=====================
+..Traceback (most recent call last):
+  File "/srv/snp/forecasting/views.py", line 93, in prediction_create_view
+    result = rerun_attendance_prediction(day, meal, menu_text=None,
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1198, in _execute_mock_call
+    raise effect
+RuntimeError: private backend text
+..=== ARTIFACT CHECK ===
+artifact keys: ['model', 'feature_columns']
+artifact target: None
+artifact feature_columns length: 1
+======================
+=== FEATURE CHECK ===
+meal_type: breakfast
+X_input columns: ['feature_a']
+artifact feature_columns: ['feature_a']
+X_input shape: (1, 1)
+=====================
+..=== ARTIFACT CHECK ===
+artifact keys: ['model', 'feature_columns']
+artifact target: None
+artifact feature_columns length: 1
+======================
+=== FEATURE CHECK ===
+meal_type: breakfast
+X_input columns: ['feature_a']
+artifact feature_columns: ['feature_a']
+X_input shape: (1, 1)
+=====================
+..=== ARTIFACT CHECK ===
+artifact keys: ['model', 'feature_columns']
+artifact target: None
+artifact feature_columns length: 1
+======================
+=== FEATURE CHECK ===
+meal_type: breakfast
+X_input columns: ['feature_a']
+artifact feature_columns: ['feature_a']
+X_input shape: (1, 1)
+=====================
+..=== ARTIFACT CHECK ===
+artifact keys: ['model', 'feature_columns']
+artifact target: None
+artifact feature_columns length: 1
+======================
+=== FEATURE CHECK ===
+meal_type: breakfast
+X_input columns: ['feature_a']
+artifact feature_columns: ['feature_a']
+X_input shape: (1, 1)
+=====================
+.=== ARTIFACT CHECK ===
+artifact keys: ['model', 'feature_columns']
+artifact target: None
+artifact feature_columns length: 1
+======================
+=== FEATURE CHECK ===
+meal_type: breakfast
+X_input columns: ['feature_a']
+artifact feature_columns: ['feature_a']
+X_input shape: (1, 1)
+=====================
+=== ARTIFACT CHECK ===
+artifact keys: ['model', 'feature_columns']
+artifact target: None
+artifact feature_columns length: 1
+======================
+=== FEATURE CHECK ===
+meal_type: breakfast
+X_input columns: ['feature_a']
+artifact feature_columns: ['feature_a']
+X_input shape: (1, 1)
+=====================
+..=== ARTIFACT CHECK ===
+artifact keys: ['model', 'feature_columns']
+artifact target: None
+artifact feature_columns length: 1
+======================
+=== FEATURE CHECK ===
+meal_type: breakfast
+X_input columns: ['feature_a']
+artifact feature_columns: ['feature_a']
+X_input shape: (1, 1)
+=====================
+.=== ARTIFACT CHECK ===
+artifact keys: ['model', 'feature_columns']
+artifact target: None
+artifact feature_columns length: 1
+======================
+=== FEATURE CHECK ===
+meal_type: breakfast
+X_input columns: ['feature_a']
+artifact feature_columns: ['feature_a']
+X_input shape: (1, 1)
+=====================
+..=== ARTIFACT CHECK ===
+artifact keys: ['model', 'feature_columns']
+artifact target: None
+artifact feature_columns length: 1
+======================
+=== FEATURE CHECK ===
+meal_type: breakfast
+X_input columns: ['feature_a']
+artifact feature_columns: ['feature_a']
+X_input shape: (1, 1)
+=====================
+...Traceback (most recent call last):
+  File "/srv/snp/forecasting/views.py", line 97, in prediction_create_view
+    run_attendance_prediction(prediction_date=day, meal_type=meal, menu_text=None)
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1198, in _execute_mock_call
+    raise effect
+RuntimeError: 모델 미가용
+Traceback (most recent call last):
+  File "/srv/snp/forecasting/views.py", line 97, in prediction_create_view
+    run_attendance_prediction(prediction_date=day, meal_type=meal, menu_text=None)
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1198, in _execute_mock_call
+    raise effect
+  File "/srv/snp/forecasting/views.py", line 97, in prediction_create_view
+    run_attendance_prediction(prediction_date=day, meal_type=meal, menu_text=None)
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1198, in _execute_mock_call
+    raise effect
+RuntimeError: 모델 미가용
+Traceback (most recent call last):
+  File "/srv/snp/forecasting/views.py", line 97, in prediction_create_view
+    run_attendance_prediction(prediction_date=day, meal_type=meal, menu_text=None)
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1198, in _execute_mock_call
+    raise effect
+  File "/srv/snp/forecasting/views.py", line 97, in prediction_create_view
+    run_attendance_prediction(prediction_date=day, meal_type=meal, menu_text=None)
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1198, in _execute_mock_call
+    raise effect
+  File "/srv/snp/forecasting/views.py", line 97, in prediction_create_view
+    run_attendance_prediction(prediction_date=day, meal_type=meal, menu_text=None)
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1198, in _execute_mock_call
+    raise effect
+RuntimeError: 모델 미가용
+.......................................=== ARTIFACT CHECK ===
+artifact keys: ['model', 'menu_kmeans', 'target', 'best_model_name', 'test_mae']
+artifact target: dinner
+artifact feature_columns length: 0
+======================
+[Init] SBERT 모델 로딩 중...
+No sentence-transformers model found with name snunlp/KR-SBERT-V40K-klueNLI-augSTS. Creating a new one with mean pooling.
+Warning: SBERT 로드 실패. 텍스트 피처는 제외됩니다. (We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.
+Check your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'.)
+df['date'] dtype: datetime64[ns]
+holiday_df['next_holiday'] dtype: datetime64[ns]
+=== FEATURE CHECK ===
+meal_type: dinner
+X_input columns: ['breakfast', 'lunch', 'weekday', 'is_weekend', 'is_holiday', 'is_day_off', 'tomorrow_is_day_off', 'd_day_holiday', 'd_day_exam', 'lag_1', 'ewm_7', 'd_day_min']
+artifact feature_columns: []
+X_input shape: (1, 12)
+=====================
+.................................................................................................................................................=== ARTIFACT CHECK ===
+artifact keys: ['model', 'menu_kmeans', 'target', 'best_model_name', 'test_mae']
+artifact target: dinner
+artifact feature_columns length: 0
+======================
+[Init] SBERT 모델 로딩 중...
+No sentence-transformers model found with name snunlp/KR-SBERT-V40K-klueNLI-augSTS. Creating a new one with mean pooling.
+Warning: SBERT 로드 실패. 텍스트 피처는 제외됩니다. (We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.
+Check your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'.)
+df['date'] dtype: datetime64[ns]
+holiday_df['next_holiday'] dtype: datetime64[ns]
+=== FEATURE CHECK ===
+meal_type: dinner
+X_input columns: ['breakfast', 'lunch', 'weekday', 'is_weekend', 'is_holiday', 'is_day_off', 'tomorrow_is_day_off', 'd_day_holiday', 'd_day_exam', 'lag_1', 'ewm_7', 'd_day_min']
+artifact feature_columns: []
+X_input shape: (1, 12)
+=====================
+............................................................
+----------------------------------------------------------------------
+Ran 573 tests in 53.428s
+
+OK (skipped=3)
+Destroying test database for alias 'default'...

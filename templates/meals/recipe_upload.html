@@ -1,19 +1,19 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}레시피 엑셀 업로드 | SNP{% endblock %}
+{% block title %}레시피 파일 등록 | SNP{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/sprint7_release_patch.css' %}?v=recipe-deduct-final-v2">
 {% endblock %}
 
-{% block content %}
+{% block content %}<aside class="card p-3"><strong>SNP 공식 등록 양식 v1</strong> · <a href="{% url 'meals:upload_template' %}?kind=recipe&amp;format=xlsx">빈 Excel 양식 다운로드</a> · <a href="{% url 'meals:upload_template' %}?kind=recipe&amp;format=csv">빈 CSV 양식 다운로드</a><p>실제 업무 자료를 작성해 등록하세요. 예시 데이터가 자동 등록되지 않습니다.</p></aside>
 <div class="sp-release-page">
   <section class="sp-release-hero">
     <div>
       <p class="sp-release-kicker">Recipe Excel Upload</p>
-      <h1>레시피 엑셀 업로드</h1>
-      <p>메뉴명, 카테고리, 식재료명, 1인 사용량, 단위를 검증하여 레시피를 일괄 등록합니다.</p>
+      <h1>레시피 파일 등록</h1>
+      <p>1인분 수량이 비어 있어도 등록할 수 있습니다. 총량과 예상 식수가 있으면 1인분 수량을 계산합니다.</p>
     </div>
     <div class="sp-release-actions">
       <a class="sp-release-btn" href="{% url 'meals:menu_list' %}">메뉴 목록</a>
@@ -33,11 +33,12 @@
 
       <div class="sp-upload-box">
         <label for="file">레시피 엑셀 파일</label>
-        <input id="file" type="file" name="file" accept=".xlsx,.xls" required>
-        <p>권장 컬럼: 메뉴명, 카테고리, 식재료명, 사용량, 단위</p>
+        <input id="file" type="file" name="file" accept=".xlsx,.xls,.csv" required>
+        <p>XLS/XLSX 및 UTF-8·CP949 CSV 지원. 권장 컬럼: 메뉴명, 카테고리, 식재료명, 사용량, 단위. 수량을 계산할 근거가 없으면 기준량 미입력으로 저장하며, 발주·재고 계산 전 보완해야 합니다. 기존 기준량은 빈칸으로 덮어쓰지 않습니다.</p>
       </div>
 
       <div class="sp-release-submit">
+        <button class="sp-release-btn" type="submit" name="action" value="standardize">구형 레시피를 작성 양식으로 변환</button>
         <button class="sp-release-btn primary" type="submit">레시피 일괄 등록</button>
         <a class="sp-release-btn" href="{% url 'meals:menu_list' %}">취소</a>
       </div>
@@ -98,7 +99,7 @@
               <th>메뉴명</th>
               <th>카테고리</th>
               <th>식재료명</th>
-              <th>사용량</th>
+              <th>1인분 수량</th><th>처리 상태</th>
               <th>단위</th>
             </tr>
           </thead>
@@ -109,7 +110,7 @@
                 <td>{{ row.menu }}</td>
                 <td>{{ row.category }}</td>
                 <td>{{ row.ingredient }}</td>
-                <td>{{ row.amount }}</td>
+                <td>{{ row.amount|default_if_none:"미입력" }}</td><td>{{ row.amount_status }}</td>
                 <td>{{ row.unit }}</td>
               </tr>
             {% endfor %}

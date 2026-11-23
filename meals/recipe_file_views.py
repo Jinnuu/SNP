@@ -29,7 +29,9 @@ HEADER_ALIASES = {
     "category": ["카테고리", "분류", "메뉴분류", "메뉴 분류"],
     "ingredient": ["식재료명", "식재료", "재료명", "재료"],
     "unit": ["단위", "unit", "기준단위"],
-    "amount": ["사용량", "소요량", "1인분소요량", "1인분 사용량", "required_amount"],
+    "total": ["총량", "총사용량", "총소요량"],
+    "headcount": ["예상식수", "식수", "인원"],
+    "amount": ["사용량", "소요량", "1인분소요량", "1인분 사용량", "1인량", "required_amount"],
 }
 
 
@@ -49,7 +51,7 @@ def _to_decimal(value):
 
     try:
         number = Decimal(str(value).replace(",", "").strip())
-        return number if number.is_finite() and number > 0 else None
+        return number if number.is_finite() and 0 < number <= Decimal('99999999.999999') and number.normalize().as_tuple().exponent >= -6 else None
     except (InvalidOperation, ValueError):
         return None
 
@@ -74,7 +76,7 @@ def _find_header(sheet):
                     col_map[key] = compact_values.index(compact_alias)
                     break
 
-        if "menu" in col_map and "ingredient" in col_map and "amount" in col_map:
+        if "menu" in col_map and "ingredient" in col_map :
             return row_index, col_map
 
     # 재석 브랜치의 fallback과 호환: 4행을 헤더로 보고 메뉴/카테고리/식재료/사용량 순서 가정
@@ -135,14 +137,15 @@ def recipe_upload_api(request):
             status=400,
         )
 
-    if not excel_file.name.lower().endswith((".xlsx", ".xlsm", ".xltx", ".xltm")):
+    if not excel_file.name.lower().endswith((".xlsx", ".xlsm", ".xltx", ".xltm", ".xls", ".csv")):
         return JsonResponse(
-            {"ok": False, "message": "현재는 .xlsx 계열 엑셀 파일만 지원합니다."},
+            {"ok": False, "message": "XLSX, XLS, CSV 파일을 지원합니다."},
             status=400,
         )
 
     try:
-        workbook = openpyxl.load_workbook(excel_file, data_only=True)
+        from .upload_tables import recipe_workbook
+        workbook = recipe_workbook(excel_file)
         sheet = workbook.active
     except Exception as exc:
         return JsonResponse(
@@ -154,6 +157,8 @@ def recipe_upload_api(request):
     start_row = header_row + 1
 
     processed_count = 0
+    pending_count = 0
+    inferred_count = 0
     skipped_rows = []
     created_menus = []
     created_ingredients = []
@@ -173,12 +178,17 @@ def recipe_upload_api(request):
         menu_name = _normalize_text(value_for("menu"))
         category = _normalize_text(value_for("category")) or "기타"
         ingredient_name = _normalize_text(value_for("ingredient"))
-        amount = _to_decimal(value_for("amount"))
+        from .recipe_amounts import resolve_upload_amount, save_upload_recipe
+        try:
+            amount, amount_status = resolve_upload_amount(value_for('amount'), value_for('total'), value_for('headcount'))
+        except ValidationError as exc:
+            skipped_rows.append({'row': row_num, 'reason': '; '.join(exc.messages)})
+            continue
 
         if not menu_name and not ingredient_name:
             continue
 
-        if not menu_name or not ingredient_name or amount is None:
+        if not menu_name or not ingredient_name:
             skipped_rows.append(
                 {
                     "row": row_num,
@@ -209,15 +219,15 @@ def recipe_upload_api(request):
         from procurement.workflow import convert
         from django.core.exceptions import ValidationError
         try:
-            convert(amount, unit, ingredient.unit)
+            convert(amount if amount is not None else Decimal(1), unit, ingredient.unit)
         except ValidationError as exc:
             skipped_rows.append({"row": row_num, "reason": exc.messages[0]})
             continue
-        Recipe.objects.update_or_create(
-            menu=menu,
-            ingredient=ingredient,
-            defaults={"required_amount": amount, "unit": unit},
-        )
+        saved, preservation = save_upload_recipe(menu, ingredient, amount, unit)
+        if saved.required_amount is None:
+            pending_count += 1
+        if amount_status.startswith('총량'):
+            inferred_count += 1
 
         mark_menu_change([menu.pk])
         processed_count += 1
@@ -227,6 +237,8 @@ def recipe_upload_api(request):
             "ok": True,
             "message": f"레시피 엑셀 업로드 완료: {processed_count}건 반영",
             "processed_count": processed_count,
+            "pending_count": pending_count,
+            "inferred_count": inferred_count,
             "skipped_count": len(skipped_rows),
             "skipped_rows": skipped_rows[:30],
             "created_menus": created_menus,
@@ -275,7 +287,8 @@ def get_menu_recipes_api(request, menu_id):
         {
             "ingredient_id": recipe.ingredient_id,
             "ingredient_name": recipe.ingredient.name,
-            "required_amount": str(recipe.required_amount),
+            "required_amount": str(recipe.required_amount) if recipe.required_amount is not None else None,
+            "amount_pending": recipe.required_amount is None,
             "unit": recipe.unit or recipe.ingredient.unit,
         }
         for recipe in menu.recipes.all().order_by("ingredient__name")

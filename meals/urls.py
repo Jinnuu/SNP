@@ -30,9 +30,12 @@ from .views import (
 )
 from .views_extra import mealplan_bulk_upload, monthly_mealplan_create
 
+from .template_views import upload_template
+
 app_name = "meals"
 
 urlpatterns = [
+    path("upload-template/", upload_template, name="upload_template"),
     path("", meal_home, name="meal_home"),
 
     path("menu_create/", menu_create, name="menu_create"),

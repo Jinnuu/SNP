@@ -55,3 +55,6 @@ xlrd==2.0.2
 
 # Atomic account-recovery rate limits and email queue
 redis==8.1.0
+
+# Bounded HWP5 table import
+olefile==0.47

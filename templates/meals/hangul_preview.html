@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}한글 식단 미리보기 | SNP{% endblock %}
+{% block content %}
+<div class="container py-4">
+<h1>한글 식단 미리보기</h1>
+<p>파일에서 읽은 날짜·끼니·메뉴를 확인하세요. 아직 저장하지 않았습니다. 빈 날짜와 끼니는 생성하지 않습니다.</p>
+<p class="alert alert-warning">기존 같은 날짜·끼니의 메뉴를 교체하고 식수 확정 및 연결된 발주계획을 재검토 상태로 전환합니다. 사용 완료 식단은 변경할 수 없습니다. 문서의 비고·안내문은 메뉴로 등록하지 않습니다.</p>
+<div class="table-responsive"><table class="table table-bordered"><thead><tr><th>날짜</th><th>끼니</th><th>메뉴</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>{{ row.날짜 }}</td><td>{{ row.끼니 }}</td><td>{{ row.메뉴명 }}</td></tr>{% endfor %}
+</tbody></table></div>
+<form method="post">{% csrf_token %}<input type="hidden" name="hangul_preview" value="{{ token }}">
+<label><input type="checkbox" name="confirm" value="yes" required> 내용과 기존 식단 교체 영향을 확인했습니다.</label>
+<button class="btn btn-primary" type="submit">확인한 식단 저장</button>
+<a class="btn btn-outline-secondary" href="{% url 'meals:mealplan_bulk_upload' %}">취소</a></form>
+</div>{% endblock %}

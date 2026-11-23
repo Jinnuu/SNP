@@ -101,7 +101,9 @@ def save_headcount(plan_id, manual, final=None):
 def build_preview(start, end, days=None):
     if end < start or (end-start).days > 62:
         raise ValidationError('조회 기간은 시작일 이후 63일 이내여야 합니다.')
-    groups=[]; details=[]; meal_ids=[]; balances={}; errors=[]
+    groups=[]; details=[]; meal_ids=[]; balances={}; errors=[]; warnings=[]; expiry_reserved=set()
+    eligible_days=[start+timedelta(days=i) for i in range((end-start).days+1) if (start+timedelta(days=i)).weekday()<5 and (days is None or str((start+timedelta(days=i)).weekday()) in days)]
+    horizon=max((d+timedelta(days=3 if d.weekday()==4 else 1) for d in eligible_days),default=end)
     day=start
     while day<=end:
         if day.weekday()>4 or (days is not None and str(day.weekday()) not in days):
@@ -127,7 +129,7 @@ def build_preview(start, end, days=None):
                         amount=convert(quantity(recipe.required_amount,positive=True),recipe.unit or ing.unit,ing.unit)*plan.final_headcount
                     except ValidationError as exc:
                         errors.append(f'{dm.menu.name}/{ing.name}: {exc.messages[0]}');continue
-                    details.append({'date':str(plan.target_date),'meal':plan.meal_type,'headcount':plan.final_headcount,'menu':dm.menu.name,'ingredient':ing.name,'per_person':str(recipe.required_amount),'recipe_unit':recipe.unit or ing.unit,'needed':str(amount),'unit':ing.unit,'notes':''})
+                    details.append({'date':str(plan.target_date),'meal':plan.meal_type,'headcount':plan.final_headcount,'menu':dm.menu.name,'ingredient':ing.name,'ingredient_id':ing.pk,'per_person':str(recipe.required_amount),'recipe_unit':recipe.unit or ing.unit,'needed':str(amount),'unit':ing.unit,'notes':''})
                     if amount>0:
                         needs[ing.pk]+=amount;ingredients[ing.pk]=ing
         for ing_id, needed in needs.items():
@@ -145,22 +147,34 @@ def build_preview(start, end, days=None):
                 if not spec.order_unit.strip():
                     raise ValidationError('발주 단위가 없습니다.')
                 from inventory.models import StockLot
-                if StockLot.objects.filter(incoming_log__ingredient=ing, incoming_log__expiration_date__lt=last, remaining_quantity__gt=0).exists():
+                if StockLot.objects.filter(incoming_log__ingredient=ing, incoming_log__expiration_date__lt=timezone.localdate(), remaining_quantity__gt=0).exists():
                     raise ValidationError('사용일 이전 만료 lot가 있습니다. 폐기·재고 상태를 먼저 확인하세요.')
                 before=balances.setdefault(ing_id,current_stock(ing))
                 if before<0:
                     raise ValidationError('음수 재고를 확인하고 조정하세요.')
-                shortage=max(Decimal('0'),needed+ing.safe_stock_level-before)
+                usable_before=before
+                if ing_id not in expiry_reserved:
+                    # Conservative period-wide reservation, once only. Future
+                    # expiring stock is not used as credit for fresh purchases.
+                    expiring=StockLot.objects.filter(incoming_log__ingredient=ing,remaining_quantity__gt=0,incoming_log__expiration_date__gte=timezone.localdate(),incoming_log__expiration_date__lt=horizon).aggregate(q=Sum('remaining_quantity'))['q'] or Decimal('0')
+                    usable_before=max(Decimal('0'),before-expiring)
+                    if expiring:
+                        note=f'{ing.name}: 조회기간 말({horizon}) 이전 만료 예정 {expiring} {ing.unit}를 발주 가용재고에서 보수적으로 제외했습니다. 실제 재고/lot는 변경하지 않습니다.'
+                        warnings.append(note)
+                        for detail in details:
+                            if detail.get('ingredient_id')==ing.pk:detail['notes']=note
+                    expiry_reserved.add(ing_id)
+                shortage=max(Decimal('0'),needed+ing.safe_stock_level-usable_before)
                 increment=quantity(spec.order_increment, '발주 간격', positive=True)
                 packs=(shortage/size/increment).to_integral_value(rounding=ROUND_CEILING)*increment
-                balances[ing_id]=before+packs*size-needed
+                balances[ing_id]=usable_before+packs*size-needed
                 groups.append({'order_date':day,'ingredient':ing,'supplier':ing.supplier,'needed_qty':needed,'stock_before':before,'safe_stock':ing.safe_stock_level,'shortage_qty':shortage,'package_size':size,'package_quantity':packs,'order_increment':increment,'order_unit':spec.order_unit,'unit_price':spec.unit_price,'spec_snapshot':spec.label})
             except ValidationError as exc:
                 errors.append(f'{ing.name}: {exc.messages[0]}')
         day+=timedelta(days=1)
     if not meal_ids:
         errors.append('선택한 발주일에 연결된 식단이 없습니다. 주말 식단은 금요일 발주에 포함됩니다.')
-    return {'lines':groups,'details':details,'meal_ids':list(dict.fromkeys(meal_ids)),'errors':list(dict.fromkeys(errors))}
+    return {'lines':groups,'details':details,'meal_ids':list(dict.fromkeys(meal_ids)),'errors':list(dict.fromkeys(errors)),'warnings':list(dict.fromkeys(warnings))}
 
 
 @transaction.atomic
@@ -329,3 +343,72 @@ def create_manual_plan(ingredient_quantities,target_date,actor,request_key):
         for line in lines:ProcurementPlanLine.objects.create(plan=plan,**line)
     elif plan.created_by_id!=actor.pk:raise ValidationError('다른 사용자의 요청 키입니다.')
     return plan
+
+
+@transaction.atomic
+def confirm_daily_headcounts(target_date, values):
+    """Confirm the registered meals of one day together; never partially save."""
+    plans=list(DietPlan.objects.select_for_update().filter(target_date=target_date).order_by('pk'))
+    if not plans or {p.pk for p in plans} != set(values):
+        raise ValidationError('식단 구성이 변경됐거나 등록된 식사가 없습니다. 날짜를 다시 확인하세요.')
+    if any(p.is_served for p in plans):
+        raise ValidationError('이미 사용 완료된 식사가 있어 하루 일괄 확정을 제한합니다. 기존 사용 기록을 확인하세요.')
+    for plan in plans:
+        manual,final=values[plan.pk]
+        if not (0<=manual<=1000000 and 0<=final<=1000000):
+            raise ValidationError('식수는 0 이상 1,000,000 이하의 정수여야 합니다.')
+        save_headcount(plan.pk,manual,final)
+
+
+@transaction.atomic
+def inspect_items(order_id, actor, rows):
+    """One order, explicit checked rows, all-or-nothing and retry safe."""
+    from accounts.rbac import can
+    from django.core.exceptions import PermissionDenied
+    if not can(actor, 'inspection.write'):
+        raise PermissionDenied('검수 확정 권한이 없습니다.')
+    if not rows or len(rows) > 100:
+        raise ValidationError('검수할 품목을 1~100개 선택하세요.')
+    ids=[int(row['item_id']) for row in rows]
+    if len(ids)!=len(set(ids)):
+        raise ValidationError('같은 품목을 중복 선택할 수 없습니다.')
+    PurchaseOrder.objects.select_for_update().get(pk=order_id)
+    items=list(OrderItem.objects.select_for_update().filter(purchase_order_id=order_id,pk__in=ids).order_by('pk'))
+    if len(items)!=len(ids):
+        raise ValidationError('해당 발주의 품목만 선택하세요.')
+    # Stable lock order across orders sharing several ingredients.
+    list(Ingredient.objects.select_for_update().filter(pk__in={i.ingredient_id for i in items}).order_by('pk'))
+    payload={int(row['item_id']):{k:v for k,v in row.items() if k!='item_id'} for row in rows}
+    return [inspect_item(item.pk,actor,**payload[item.pk]) for item in items]
+
+
+@transaction.atomic
+def inspect_selected_items(actor, item_ids, expiration=None):
+    """Explicit list action: selected rows received in full, across orders atomically."""
+    from accounts.rbac import can
+    from django.core.exceptions import PermissionDenied
+    if not can(actor,'inspection.write'):
+        raise PermissionDenied('검수 확정 권한이 없습니다.')
+    try:
+        ids=[int(value) for value in item_ids]
+    except (ValueError,TypeError):
+        raise ValidationError('검수 품목 선택값을 확인하세요.')
+    if not ids or len(ids)>100 or len(set(ids))!=len(ids) or any(pk<=0 for pk in ids):
+        raise ValidationError('중복 없이 검수할 품목을 1~100개 선택하세요.')
+    items=list(OrderItem.objects.filter(pk__in=ids).select_related('ingredient').order_by('pk'))
+    if len(items)!=len(ids):
+        raise ValidationError('존재하지 않는 검수 품목입니다. 목록을 다시 조회하세요.')
+    order_ids=sorted({item.purchase_order_id for item in items})
+    list(PurchaseOrder.objects.select_for_update().filter(pk__in=order_ids).order_by('pk'))
+    items=list(OrderItem.objects.select_for_update().filter(pk__in=ids).order_by('pk'))
+    if sorted({i.purchase_order_id for i in items})!=order_ids:
+        raise ValidationError('발주 소속이 변경됐습니다. 다시 조회하세요.')
+    list(Ingredient.objects.select_for_update().filter(pk__in={i.ingredient_id for i in items}).order_by('pk'))
+    received=[]
+    for order_id in order_ids:
+        payload=[{'item_id':item.pk,'delivered':item.required_qty,'accepted':item.required_qty,
+                  'condition':'정상','specification':item.spec_snapshot or item.ingredient.spec or '',
+                  'notes':'목록 일괄 검수: 발주 수량 전량 납품·정상 확인','expiration':expiration}
+                 for item in items if item.purchase_order_id==order_id]
+        received.extend(inspect_items(order_id,actor,payload))
+    return received

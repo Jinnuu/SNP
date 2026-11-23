@@ -31,15 +31,15 @@ class AccountAccessTests(TestCase):
         self.assertTrue(AccessAudit.objects.filter(target=user,action='signup.pending').exists())
 
     @override_settings(ACCOUNT_APPROVAL_MODE='auto')
-    def test_auto_signup_immediate_login_without_privilege_escalation(self):
-        self.assertContains(self.client.get(reverse('signup')), '회원가입 후 바로 로그인')
-        response=self.client.post(reverse('signup'),{'username':'auto-new','email':'new@example.invalid','password1':'Example-Safe-Password-422','password2':'Example-Safe-Password-422','is_superuser':'1','roles':['SYSTEM_ADMIN']})
+    def test_organization_signup_requires_approval_even_with_auto_setting(self):
+        self.assertContains(self.client.get(reverse('signup')), '조직 소속')
+        response=self.client.post(reverse('signup'),{'organization_mode':'CREATE','organization_name':'테스트 소속 조직','username':'auto-new','email':'new@example.invalid','password1':'Example-Safe-Password-422','password2':'Example-Safe-Password-422','is_superuser':'1','roles':['SYSTEM_ADMIN']})
         self.assertEqual(response.status_code,302)
         user=User.objects.get(username='auto-new')
-        self.assertTrue(account_can_login(user));self.assertFalse(user.is_staff);self.assertFalse(user.is_superuser)
+        self.assertFalse(account_can_login(user));self.assertFalse(user.is_staff);self.assertFalse(user.is_superuser)
         self.assertEqual(roles(user),{'DIETITIAN'})
-        self.client.logout();self.assertTrue(self.client.login(username=user.username,password='Example-Safe-Password-422'))
-        self.assertEqual(self.client.get('/').status_code,200)
+        self.client.logout();self.assertFalse(self.client.login(username=user.username,password='Example-Safe-Password-422'))
+        self.assertEqual(user.organization_membership.status,'PENDING')
 
     def test_confirmed_pending_approval_idempotent_preserves_identity(self):
         self.other.account_state='LEGACY_INACTIVE';self.other.is_active=False;self.other.save()

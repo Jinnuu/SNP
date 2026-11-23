@@ -7,7 +7,7 @@ class Menu(models.Model):
     # ✨ 살짝 추가: 메뉴의 카테고리 (예: 한식, 일식, 중식)
     category = models.CharField(max_length=50, blank=True, null=True, verbose_name="메뉴 분류")
 
-    cooking_notes = models.TextField(blank=True, default="", verbose_name="조리 정보")
+    cooking_notes = models.TextField(blank=True, null=True, default="", verbose_name="조리 정보")
 
     def __str__(self):
         return self.name
@@ -17,7 +17,7 @@ class Recipe(models.Model):
     menu = models.ForeignKey(Menu, on_delete=models.CASCADE, related_name='recipes')
     ingredient = models.ForeignKey(Ingredient, on_delete=models.CASCADE, related_name='used_in_recipes')
     unit = models.CharField(max_length=20, blank=True, default="", verbose_name="1인분 기준 단위")
-    required_amount = models.DecimalField(max_digits=14, decimal_places=6, help_text="1인분 소요량 (예: 0.15)")
+    required_amount = models.DecimalField(max_digits=14, decimal_places=6, null=True, blank=True, help_text="1인분 소요량 (예: 0.15), 미입력 시 발주·재고 계산 불가")
 
     class Meta:
         constraints = [

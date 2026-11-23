@@ -5,7 +5,7 @@ PREFIX='SNP_ROLE_'
 ROLE_LABELS={'MAIN_ADMIN':'최고관리자', 'SUB_ADMIN':'운영 관리자', 'SUPPLIER':'공급업체','DIETITIAN':'영양사','INVENTORY_MANAGER':'식자재·재고 담당자','COOK':'조리사','VIEWER':'조회 전용'}
 BUSINESS={'dashboard.read','meals.read','meals.write','forecast.read','forecast.write','procurement.read','procurement.write','inspection.read','inspection.write','inventory.read','inventory.write','cooking.read','cooking.write','reports.read'}
 ROLE_CAPS={
- 'MAIN_ADMIN': BUSINESS|{'accounts.manage','admins.manage','audit.all','catalog.read','catalog.write','suppliers.verify'},
+ 'MAIN_ADMIN': BUSINESS|{'organization.read','organization.manage','accounts.manage','admins.manage','audit.all','catalog.read','catalog.write','suppliers.verify'},
  'SUB_ADMIN': BUSINESS|{'accounts.manage','catalog.read','catalog.write','suppliers.verify'},
  'SUPPLIER': {'portal.read','portal.write'},
  'DIETITIAN':BUSINESS|{'catalog.read'},
@@ -20,6 +20,11 @@ def approval_mode():
     if mode not in ('auto','manual'):
         raise ValueError('ACCOUNT_APPROVAL_MODE must be auto or manual')
     return mode
+
+
+def preview_dietitian_auto_approval():
+    return bool(getattr(settings, 'SNP_UI_PREVIEW', False) and
+                getattr(settings, 'SNP_DIETITIAN_AUTO_APPROVAL', False))
 
 
 def public_signup_requires_approval():
@@ -46,13 +51,14 @@ def roles(user):
 
 def capabilities(user):
     if not getattr(user,'is_authenticated',False) or not account_can_login(user):return set()
+    from .organizations import scoped_capabilities
     if user.role=='SUPPLIER' and not ({'MAIN_ADMIN','SUB_ADMIN'} & roles(user)):
-        return ROLE_CAPS['SUPPLIER']|{'account.self'} if user.rbac_managed else set()
+        return scoped_capabilities(user, ROLE_CAPS['SUPPLIER']|{'account.self'}) if user.rbac_managed else set()
     caps={'account.self'} | set().union(*(ROLE_CAPS[r] for r in roles(user)))
     # A supplier's operational-admin appointment must not authorize self-inspection/stock writes.
     if user.role=='SUPPLIER' and 'SUB_ADMIN' in roles(user) and 'MAIN_ADMIN' not in roles(user):
         caps -= {'inspection.write','inventory.write'}
-    return caps
+    return scoped_capabilities(user, caps)
 
 
 def can(user,cap):return cap in capabilities(user)
@@ -61,8 +67,10 @@ def can(user,cap):return cap in capabilities(user)
 SPECIAL={
  'procurement:delivery_order':('inspection.read','inspection.write'),
  'procurement:workflow':('dashboard.read','forecast.write'),
+ 'procurement:smart_headcounts':('forecast.write','forecast.write'),
  'procurement:workflow_headcounts':('forecast.read','forecast.write'),
  'procurement:workflow_inspections':('inspection.read','inspection.write'),
+ 'procurement:workflow_bulk_inspection':('inspection.read','inspection.write'),
  'procurement:workflow_inspection':('inspection.read','inspection.write'),
  'procurement:workflow_transaction':('inventory.read','inventory.write'),
  'procurement:workflow_ledger':('inventory.read','inventory.write'),
@@ -85,6 +93,7 @@ EDIT_NAMES={'mealplan_create','monthly_mealplan_create','weekly_mealplan_create'
 
 def required_capability(name,method='GET'):
     safe=method in ('GET','HEAD','OPTIONS')
+    if name.startswith('organization_'):return 'organization.read'
     if name in ('admin_request','workspaces'):return 'account.self'
     if name in ('account_admin_requests','account_admin_review'):return 'admins.manage'
     if name.startswith('account_admin_'):return 'accounts.manage'

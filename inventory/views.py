@@ -515,6 +515,12 @@ def _existing_transaction_time(key):
 def ingredient_update(request, pk):
     from procurement.workflow import invalidate_plans
     ingredient = get_object_or_404(Ingredient, pk=pk)
+    from django.urls import reverse
+    from django.utils.http import url_has_allowed_host_and_scheme
+    from urllib.parse import urlsplit
+    return_url=request.POST.get('next') or request.GET.get('next') or ''
+    if not (url_has_allowed_host_and_scheme(return_url,allowed_hosts={request.get_host()},require_https=request.is_secure()) and urlsplit(return_url).path==reverse('inventory:ingredient_list')):
+        return_url=reverse('inventory:ingredient_list')
     original_unit = ingredient.unit
     form = IngredientForm(request.POST or None, instance=ingredient)
     if request.method == 'POST' and form.is_valid():
@@ -531,5 +537,5 @@ def ingredient_update(request, pk):
                 form.save()
                 invalidate_plans()
             messages.success(request, '식재료 정보를 수정했습니다. 연결 발주예정서를 재검토하세요.')
-            return redirect('inventory:ingredient_list')
-    return render(request, 'inventory/ingredient_form.html', {'form': form, 'ingredient': ingredient, 'is_update': True})
+            return redirect(return_url)
+    return render(request, 'inventory/ingredient_form.html', {'form': form, 'ingredient': ingredient, 'is_update': True,'return_url':return_url})

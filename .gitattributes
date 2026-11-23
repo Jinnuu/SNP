@@ -2,3 +2,8 @@
 # Preserve CSV interoperability and raw Docker command output.
 deploy/ui-preview/ai_data/*.csv text eol=crlf
 verification/ui-preview-20261105/*.log -whitespace
+
+# Preserve literal context lines in archived implementation patches.
+docs/analysis/deferred/*.patch -whitespace
+# Documentation-only synthetic CSV; production AI CSV rules above stay unchanged.
+docs/demo_data/*.csv text eol=lf

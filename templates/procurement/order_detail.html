@@ -12,11 +12,6 @@
     
     <div class="text-muted mb-4 fs-6">
         주문요청 일시: <strong>{{ order.created_at|date:"Y-m-d H:i" }}</strong> 
-        <span class="mx-2">|</span> 
-        현재 배송 상태: 
-        <span class="badge {% if order.status == '대기' %}bg-secondary{% elif order.status == '승인' %}bg-primary{% elif order.status == '완료' %}bg-success{% else %}bg-secondary{% endif %}">
-            {{ order.status }}
-        </span>
     </div>
     
     <div class="card shadow-sm border-0 mb-4">
@@ -74,8 +69,8 @@
                         <td class="text-end pe-4 border-bottom-0 fs-5">{{ tax_note }}</td>
                     </tr>
                     <tr class="table-secondary">
-                        <td colspan="5" class="text-end pe-4 py-4 fs-4 text-dark">최종 지급액</td>
-                        <td class="text-end pe-4 py-4 fs-3 text-danger">미확정 — 세금·정산 기준 확인 필요</td>
+                        <td colspan="7" class="text-end pe-4 py-3 text-dark">최종 지급액 (정산 검토)</td>
+                        <td class="text-end pe-4 py-3"><span class="badge bg-secondary">미확정</span><small class="d-block mt-1 text-muted" style="white-space:normal;">세금·정산 기준 확인 후 결정</small></td>
                     </tr>
                 </tfoot>
             </table>

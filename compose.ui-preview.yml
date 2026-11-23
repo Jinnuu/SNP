@@ -32,6 +32,7 @@ services:
       SNP_PUBLIC_SIGNUP_REQUIRES_APPROVAL: ${SNP_PUBLIC_SIGNUP_REQUIRES_APPROVAL:-0}
       SNP_PREVIEW_ALLOWED_HOSTS: ${SNP_PREVIEW_ALLOWED_HOSTS:-localhost,127.0.0.1}
       SNP_PREVIEW_CSRF_ORIGINS: ${SNP_PREVIEW_CSRF_ORIGINS:-}
+      SNP_PREVIEW_PUBLIC_URL: ${SNP_PREVIEW_PUBLIC_URL:-https://ui.jinnuu.site}
       SNP_PREVIEW_HTTPS: ${SNP_PREVIEW_HTTPS:-0}
       SNP_RECOVERY_DELIVERY_MODE: ${SNP_RECOVERY_DELIVERY_MODE:-disabled}
       SNP_SMTP_HOST: ${SNP_SMTP_HOST:-}
@@ -91,6 +92,25 @@ services:
       start_period: 20s
       retries: 5
     mem_limit: 256m
+  forecast-worker:
+    image: snp-ui-preview-web:three-modes
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ['/tmp:size=512m,mode=1777']
+    environment: *preview_environment
+    secrets: [db_password, django_secret, recovery_cache_password, smtp_password]
+    entrypoint: [python, -B, manage.py]
+    command: [process_forecast_jobs]
+    networks: [preview]
+    depends_on:
+      web: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, 'import django; django.setup(); from django.db import connection; connection.ensure_connection()']
+      interval: 30s
+      timeout: 8s
+      start_period: 45s
+      retries: 5
+    mem_limit: 2g
   proxy:
     image: snp-ui-preview-proxy:three-modes
     build:

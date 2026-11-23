@@ -254,3 +254,49 @@ D02 연구 패키지 버전과 서비스 환경이 다르지만 AI 모델을 검
 ## 2026-11-04 실제 서비스 종합 재검증
 
 UC-001/002: CSRF·served이력 보호, 실제 다음월요일 조중식 편집, 레시피 단위/오류입력 원자성 검증. UC-006/008: 새/레거시 주문을 문서에 빠짐없이 연결하고 실제 포장수/단가를 출력. UC-010/012: 합격량 중복입고와 초과출고의 실제MariaDB경합 검증. UC-013: 월간 단위환산 단가와 인쇄 보완. 기존 requirement ID/전체완료 집계는 변경하지 않았다. 증거는 신규 `test_service_verification.py`25개/`test_concurrency.py`2개, 기존139개 재실행과 실제브라우저에 연결했다. [종합 검증 보고서](INTEGRATION_VERIFICATION_REPORT.md)의 제한을 따르며 실제사용자인수 완료를 뜻하지 않는다.
+
+
+## 2026-11-19 식수→재고·수불 연결 추가 검증
+
+UC-003/004/005: 날짜·끼니를 유지한 명시적 하루 AI 제안, 확정0명 보호, GET 무저장. UC-006: 소요량/발주 전달을 식재료ID로 연결해 동명 kg/개 혼합 방지. UC-012: 식사 차감의 거래일을 선택 급식일로 기록하고 조회 필터 유지. 관련 코드·신규10개/전체500개 실행 및 미배포·데이터 보정 제한은 [상세 보고서](HEADCOUNT_TO_INVENTORY_AUDIT_20261119.md) 참고. 기존 요구사항 전체를 새로 COMPLETE로 판정한 것은 아니다.
+
+### 2026-11-19 연결 복구 검증 보충
+
+일일 예상/최종 식수 입력에서 미입력 AI 제안 및 날짜별 합계, 식단 기반 입고/사용 통합 진입점, 검색 기반 레시피 편집을 추가 검증했다. 기존 검수 합격량 입고/FIFO/중복 차감 방지 서비스를 유지했다. 공유 자료는 마스터만 선별 반영하고 단위 없는 레시피는 미확정이다. 월 전체의 모든 레시피 계산 완료를 뜻하지 않는다. 근거: EXHIBITION_WORKFLOW_RECOVERY_20261119.md, integration_tests/test_exhibition_recovery.py, verification/exhibition-recovery-deploy-20261119/.
+
+### 2026-11-19 사용자 요청에 따른 Preview 승인 정책 예외
+
+신규 영양사는 Preview에서 즉시 ACTIVE, 별도 시설의 승인된 영양사도 공통 업무 데이터를 사용한다. 조직 관리자 요청은 권한 부여와 구분하고 공급업체 승인/소속 및 타 업체 주문 격리를 유지한다. 실제 운영 설정의 기존 조직 범위/승인 정책은 변경하지 않는다. 근거: PREVIEW_SHARED_WORKSPACE_20261119.md, integration_tests/test_shared_workspace.py, verification/shared-workspace-deploy-20261119/.
+
+### 2026-11-19 검수 작업 효율 개선
+
+발주별 미검수 품목 최대100개를 체크해 품목별 실제 납품량·합격량을 한 번에 확정하도록 추가했다. 기존 개별 검수/회차별 검수 유지, 부분 합격·전체 트랜잭션 롤백·재전송 멱등성·권한/CSRF 검증 포함. 관련 코드/테스트와 한계: BULK_INSPECTION_20261119.md.
+
+### 2026-11-20 후기 피드백 변경
+
+단독 일간 메뉴 제거(기존 URL 호환), 주간7일, 검수완료 후순위, 수불 기간활동/신규발주/검색·분류·0조정표시, 빈공식 양식, 실제 거래처 지표, 스마트 발주 전문가예상/최종 저장을 반영했다. 11~12월 합성 max는 별도 시연 파일/입력 제안이다. 날짜범위 자동예측·식단저장 백그라운드 추론은 완료로 분류하지 않는다. 요구별 완료/부분/미구현과 증거: WORKFLOW_FEEDBACK_20261120.md.
+
+
+## 2026-11-20 식단 기반 발주 최종 인원 단일화
+
+영양사 예상 입력과 합성 max 제안/다운로드 노출을 제거했다. AI 예측 참고 → 최종 발주 기준 인원 확정으로 연결하며 기존 수동 예상/원본 모델 데이터는 보존한다. 미확정 상태에서 기존 예상값을 발주 계산에 대입하지 않는다. 신규 migration 없음.
+
+실행: Docker 격리 SQLite 전체545건 중535통과/10건너뜀, 격리 MariaDB 전체545건 중542통과/3건너뜀, 실패0. 격리 Chromium5지점 및 DB 재조회에서 확정0/수동 수정값 보호, 과거 예상·AI 보존, 재고 변경0을 확인했다. 상세: FINAL_HEADCOUNT_ONLY_20261120.md 및 verification/final-only-deploy-20261120/.
+
+## 2026-11-22 추가 피드백 추적
+
+| ID | 요구 | 코드/검증 | 현재 상태 |
+|---|---|---|---|
+| FB22-01 | 검수 완료 뒤로·날짜 정확 조회 | workflow_views.inspections, test_reference_documents/test_late_feedback | 구현·격리 검증. 새 날짜 필터 수정은 배포 전 |
+| FB22-02 | 일간 진입점 제거·주간7일·공식 빈 등록 파일 | 기존 meals 화면/template_views, test_late_feedback | 기존 구현 유지·회귀 통과 |
+| FB22-03 | 식단 등록/주문 기간 자동 초기 예측 | ForecastJob0004, signals, job_queue, range_jobs, forecast-range-jobs.js, test_forecast_queue | 구현·격리 검증, migration/worker Preview 적용 전 |
+| FB22-04 | AI 참고→최종 확정 유지 | 사용자 이번 답변, 기존 smart_headcounts 및 AJAX 입력 보호 | 유지·실제 모델 격리 브라우저 검증 |
+| FB22-05 | 실제 참고 검수/업체현황 문서 | reference_exports, docs/doc_inspection_log, supplier_list, test_reference_documents | 현재 DB 출력 구현·격리 검증. 과거 연락처 적재는 확인 필요 |
+
+세부 출처·형식 차이·561개 엔진별 실행 결과·SBERT 제한: `REFERENCE_WORKFLOW_FEEDBACK_20261122.md`.
+
+## 2026-11-23 강훈 피드백
+
+날짜별 업로드 정렬, HWPX 양식, 급식일 기간 예측, 미사용 식재료 삭제, 기준량 수정 진입점, 업체 연락처 보존형 importer, 조리 비고 정리, 주간/월간 문서 출력 보완은 로컬 구현·격리 검증.
+
+원본HWP 생성·수불 거래 일괄등록·실제 더미/중복/오분류 데이터 정리는 완료 처리하지 않음. 공개 적용 전. 파일별 코드와 수용 기준·569개 엔진별 실행 증거·미완료 사유는 `KANGHOON_FEEDBACK_20261123.md` 참조.

@@ -223,13 +223,13 @@ class RequirementWorkflows(TestCase):
         record_inventory(self.ing.pk,'폐기',1,self.operator,uuid.uuid4(),now)
         with timezone.override('Asia/Seoul'):
             business_date=timezone.localdate(now)
-            response=self.client.get(reverse('procurement:workflow_ledger'),{'start_date':str(business_date-timedelta(days=1)),'end_date':str(business_date)})
+            response=self.client.get(reverse('procurement:workflow_ledger'),{'scope':'all','start_date':str(business_date-timedelta(days=1)),'end_date':str(business_date)})
             row=response.context['rows'][0];self.assertEqual((row['opening'],row['incoming'],row['waste'],row['closing']),(10,2,1,11))
             # The two new transactions are outside Oct 15 in business time.
-            response=self.client.get(reverse('procurement:workflow_ledger'),{'start_date':'2026-10-15','end_date':'2026-10-15'})
+            response=self.client.get(reverse('procurement:workflow_ledger'),{'scope':'all','start_date':'2026-10-15','end_date':'2026-10-15'})
             row=response.context['rows'][0];self.assertEqual((row['opening'],row['incoming'],row['waste'],row['closing']),(10,0,0,10))
         with timezone.override('UTC'):
-            response=self.client.get(reverse('procurement:workflow_ledger'),{'start_date':'2026-10-15','end_date':'2026-10-15'})
+            response=self.client.get(reverse('procurement:workflow_ledger'),{'scope':'all','start_date':'2026-10-15','end_date':'2026-10-15'})
             row=response.context['rows'][0];self.assertEqual((row['opening'],row['incoming'],row['waste'],row['closing']),(10,2,1,11))
 
     def test_complete_ui_headcount_snapshot_order_inspection_usage_flow(self):
@@ -239,6 +239,9 @@ class RequirementWorkflows(TestCase):
         response=self.client.post(reverse('procurement:workflow_plan',args=[snapshot.pk]));self.assertEqual(response.status_code,302)
         order=PurchaseOrder.objects.get();item=order.items.get()
         self.client.post(reverse('procurement:workflow_inspection',args=[item.pk]),{'delivered':35,'accepted':35,'condition':'정상','specification':'5kg / 캔'})
+        # This scenario represents receipt before the historical meal date.
+        # Recording receipt at today's timestamp would be future stock for FIFO.
+        InventoryLog.objects.filter(ingredient=self.ing,log_type='입고').update(transaction_date=timezone.make_aware(datetime.combine(self.plan.target_date,datetime.min.time())))
         self.client.post(reverse('meals:deduct_inventory'),{'target_date':str(self.plan.target_date),'meal_type':'석식','confirm':'1'})
         self.assertEqual(current_stock(self.ing),0)
         self.assertContains(self.client.get(reverse('procurement:workflow_plan',args=[snapshot.pk])),'업체별 구매발주서')
@@ -296,6 +299,9 @@ class RequirementWorkflows(TestCase):
         snapshot=self.ready(prediction.predicted_count)
         order=confirm_orders(snapshot.pk,self.operator)[0];item=order.items.get()
         inspect_item(item.pk,self.operator,item.required_qty,item.required_qty,'정상','5kg / 캔')
+        # This scenario represents receipt before the historical meal date.
+        # Recording receipt at today's timestamp would be future stock for FIFO.
+        InventoryLog.objects.filter(ingredient=self.ing,log_type='입고').update(transaction_date=timezone.make_aware(datetime.combine(self.plan.target_date,datetime.min.time())))
         self.client.post(reverse('meals:deduct_inventory'),{'target_date':str(self.plan.target_date),'meal_type':'석식','confirm':'1'})
         expected=item.required_qty-Decimal(prediction.predicted_count)/10
         self.assertEqual(current_stock(self.ing),expected)

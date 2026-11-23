@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static qty_tags %}
 
 {% block title %}주간 발주서 | SNP{% endblock %}
 
@@ -16,14 +16,9 @@
   .report-table th { background-color: #f8f9fa; font-weight: bold; }
   .date-group-header { background-color: #e9ecef; font-weight: bold; text-align: left !important; padding-left: 10px !important; }
 
-  @media print {
-    body * { visibility: hidden; }
-    .a4-preview-container, .a4-preview-container * { visibility: visible; }
-    .a4-preview-container { position: absolute; left: 0; top: 0; padding: 0; }
-    .a4-page { box-shadow: none; margin: 0; }
-    .sp-actions, .sp-hero { display: none; }
-  }
+
 </style>
+<link rel="stylesheet" href="{% static 'css/business_documents.css' %}?v=20261123">
 {% endblock %}
 
 {% block content %}
@@ -48,7 +43,7 @@
   </section>
 
   <div class="a4-preview-container">
-    <div class="a4-page">
+    <div class="a4-page business-document">
       <div class="report-header">
         <h1>주 간 발 주 명 세 서</h1>
       </div>
@@ -87,8 +82,8 @@
               <td style="text-align:left;">{{ item.ingredient.name }}</td>
               <td>{{ item.ingredient.spec|default:"-" }} / {{ item.ingredient.unit }}</td>
               <td>{{ item.order_unit_price|default:0 }}</td>
-              <td>{{ item.required_qty }}</td>
-              <td style="font-weight:bold;">{{ item.missing_qty }}</td>
+              <td>{{ item.required_qty|qty }}</td>
+              <td style="font-weight:bold;">{{ item.missing_qty|qty }}</td>
               <td>{{ item.estimated_price|default:0 }}</td>
               <td>
                 {% if item.purchase_order.supplier %}

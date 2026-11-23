@@ -1,0 +1,13 @@
+{
+  "new_host_allowed": true,
+  "old_host_allowed": true,
+  "new_csrf_origin": true,
+  "old_csrf_origin": true,
+  "recovery_base": "https://snp.jinnuu.site",
+  "new_domain_csrf_cookie_secure": true,
+  "snp.jinnuu.site_status": 200,
+  "ui.jinnuu.site_status": 200,
+  "invalid.example_status": 400,
+  "nginx_config_valid": true,
+  "existing_accounts_and_business_data_preserved": true
+}

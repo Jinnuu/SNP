@@ -42,7 +42,7 @@ ACCOUNT_RECOVERY_REDIS_URL = 'redis://:'+quote(secret('recovery_cache_password')
 ACCOUNT_RECOVERY_DELIVERY_MODE = os.environ.get('SNP_RECOVERY_DELIVERY_MODE','disabled')
 if ACCOUNT_RECOVERY_DELIVERY_MODE not in ('disabled','smtp'):
     raise RuntimeError('Preview recovery supports disabled or explicitly configured SMTP only')
-ACCOUNT_RECOVERY_BASE_URL = 'https://ui.jinnuu.site'
+ACCOUNT_RECOVERY_BASE_URL = os.environ.get('SNP_PREVIEW_PUBLIC_URL', 'https://ui.jinnuu.site')
 EMAIL_HOST = os.environ.get('SNP_SMTP_HOST','')
 EMAIL_PORT = int(os.environ.get('SNP_SMTP_PORT','587'))
 EMAIL_HOST_USER = os.environ.get('SNP_SMTP_USER','')
@@ -53,6 +53,9 @@ EMAIL_TIMEOUT = 10
 DEFAULT_FROM_EMAIL = os.environ.get('SNP_DEFAULT_FROM_EMAIL','')
 # Explicit guard used by the operator-only confirmed-signup command.
 SNP_UI_PREVIEW = True
+# Preview-only shared business data; never grants a role or supplier order access.
+SNP_SHARED_WORKSPACE = os.environ.get('SNP_PREVIEW_SHARED_WORKSPACE', '1') == '1'
+SNP_DIETITIAN_AUTO_APPROVAL = os.environ.get('SNP_PREVIEW_DIETITIAN_AUTO_APPROVAL', '1') == '1'
 
 # Kept explicit so operators can stage/approve public-signup policy separately.
 ACCOUNT_PUBLIC_SIGNUP_REQUIRES_APPROVAL = os.environ.get('SNP_PUBLIC_SIGNUP_REQUIRES_APPROVAL', '0') == '1'

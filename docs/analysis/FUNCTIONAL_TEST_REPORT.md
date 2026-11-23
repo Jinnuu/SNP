@@ -331,3 +331,51 @@ docker rm -f "$container_name"
 ## 2026-11-04 실제 서비스 종합 재검증
 
 실제 재실행 결과: 수정 전 SQLite/MariaDB 각각139/139. 추가 결함 수정 후 총166개(기존139＋서비스25＋동시성2), SQLite164pass/2행잠금skip, MariaDB166pass. 기존JS4pass, 실제Chromium 업무1시나리오22단계 및 인쇄보완1시나리오 통과. 과거 통과 로그로 대체하지 않았다. 상세: [종합 검증 보고서](INTEGRATION_VERIFICATION_REPORT.md), `verification/comprehensive-20261104/`. 외부공개운영 보안 경고6개와 미검증 사항은 별도다.
+
+
+## 2026-11-19 식수→재고·수불 연결 추가 검증
+
+[상세 재검증 보고서](HEADCOUNT_TO_INVENTORY_AUDIT_20261119.md) 참조. 신규10개를 포함한 전체500개 검사: SQLite490통과·10skip, MariaDB497통과·3skip, 실패0. JS16통과. 격리 Chromium8개 검증 지점 및 DB 재조회로 AI100명·최종80명, 출고8kg/80개, 잔량12kg/120개와 선택일 수불 일치를 확인했다. 이번 수정은 로컬이며 Preview 미배포다. 실제 Preview 기존 거래 날짜 불일치2건은 수정하지 않았다. 기존 시험 결과를 대체하거나 서로 다른 DB 실행 수를 합산하지 않는다.
+
+### 2026-11-19 식단 기반 재고 진입점·일일 식수·레시피 검색 재검증
+
+새 회귀 8개 포함 508개 실행: SQLite 498 pass/10 skip, MariaDB 505 pass/3 skip, 실패·오류0. JS16 pass. 격리 Chromium7지점 및 공개 HTTPS7지점 확인, pageerror0. 스마트 계산 80명×0.1kg=8kg 사용 후 수불 잔량12kg를 격리 DB에서 확인했다. 공개 업무 저장은 실행하지 않았다. 전시용 인원은 실측 성능 평가에서 제외한다. 전체 월간 누락 레시피/실제 만료 시험 lot는 미해결이며, 11월19~20일 계산 오류0만 검증했다. 상세/명령/파일/적용 근거: EXHIBITION_WORKFLOW_RECOVERY_20261119.md 및 verification/exhibition-recovery-deploy-20261119/.
+
+### 2026-11-19 Preview 공통 업무 공간 및 영양사 즉시 승인
+
+사용자 정책 변경 승인에 따라 Preview에만 영양사 시설 간 공통 업무 데이터 접근 및 신규 영양사 즉시 승인을 적용했다. demo의 기존 계정/시설/회원 대기를 기존 승인 서비스로 처리했다. 공급업체 데이터 격리·관리자 권한·운영 승인 정책은 유지한다. SQLite515개(505 pass/10 skip), MariaDB515개(512 pass/3 skip), 실패·오류0. 격리 브라우저5지점 확인. 자세한 파일·정책·증거: PREVIEW_SHARED_WORKSPACE_20261119.md 및 verification/shared-workspace-deploy-20261119/.
+
+### 2026-11-19 발주별 일괄 검수
+
+신규9개 포함 SQLite527개(517 pass/10 skip), MariaDB527개(524 pass/3 skip), 실패·오류0. 격리 브라우저5지점과 DB 검증에서 합격2+3kg만 입고, 동일 POST 재시도 후 입고2건/합계5kg 유지. 공개 브라우저는 로그인·일괄 진입·전체선택/해제3지점만 수행(실제 검수 확정 없음). 상세: BULK_INSPECTION_20261119.md 및 verification/bulk-inspection-deploy-20261119/.
+
+### 2026-11-20 목록에서 체크 후 직접 일괄 검수
+
+앞선 발주별 상세 입력과 구별해 검수 목록 체크박스→‘일괄 검수’→확인으로 전량 납품·정상 합격 입고를 처리한다. 여러 발주 선택 원자성·재전송·권한/CSRF 회귀 추가. SQLite532개(522 pass/10 skip), MariaDB532개(529 pass/3 skip), 실패·오류0. 격리 실제 일괄 POST 후2건·합계6kg·중복입고0 검증. 공개는54개 전체선택/해제만 확인하고 검수 POST 미실행. 증거: verification/quick-inspection-deploy-20261120/, BULK_INSPECTION_20261119.md의11월20일 보완.
+
+### 2026-11-20 후기 업무 피드백·합성 전문가 예상값
+
+SQLite540개(530 pass/10 skip), MariaDB540개(537 pass/3 skip), 실패·오류0. 격리 Chromium8지점/공개6지점. 주간7일·미검수우선·수불활동/검색/0조정표시·공식빈양식·스마트 발주 내 전문가120/최종80 저장을 검증했다. 합성max는183개 시연용 제안이며 모델에 주입하거나 AI결과/실제식수를 조작하지 않았다. 자동 백그라운드·기간예측은 미구현. 원본 모델/CSV 및 추론 코드는 이전 배포와 동일함을 확인했다. 상세: WORKFLOW_FEEDBACK_20261120.md, verification/workflow-polish-deploy-20261120/.
+
+
+## 2026-11-20 식단 기반 발주 최종 인원 단일화
+
+영양사 예상 입력과 합성 max 제안/다운로드 노출을 제거했다. AI 예측 참고 → 최종 발주 기준 인원 확정으로 연결하며 기존 수동 예상/원본 모델 데이터는 보존한다. 미확정 상태에서 기존 예상값을 발주 계산에 대입하지 않는다. 신규 migration 없음.
+
+실행: Docker 격리 SQLite 전체545건 중535통과/10건너뜀, 격리 MariaDB 전체545건 중542통과/3건너뜀, 실패0. 격리 Chromium5지점 및 DB 재조회에서 확정0/수동 수정값 보호, 과거 예상·AI 보존, 재고 변경0을 확인했다. 상세: FINAL_HEADCOUNT_ONLY_20261120.md 및 verification/final-only-deploy-20261120/.
+
+## 2026-11-22 참고 검수·업체 양식 및 자동 예측 큐 보완
+
+- 신규16개 포함 총561개. SQLite550통과/11건너뜀, MariaDB558통과/3건너뜀, 실패0.
+- MariaDB 동일 작업 worker 중복 방지, 신규0004 큐 migration 적용/역적용/재적용 확인.
+- 격리 Chromium6지점, 기존 모델 실제 worker 추론·입력 중 최종 인원 유지·Excel 다운로드 확인. 인쇄 빈 페이지 보정 검증.
+- 모델의 기존 오프라인 SBERT fallback 경고는 남아 있으며 메뉴 임베딩 정상/정확도 개선으로 해석하지 않음.
+- 공개 Preview 배포·운영 데이터 변경 없음.
+- 자세한 원인·명령·증거·제한: [참고 양식 및 업무 흐름 보완](REFERENCE_WORKFLOW_FEEDBACK_20261122.md), `verification/reference-feedback-20261122/`.
+
+## 2026-11-23 강훈 피드백 보완
+
+- SQLite569개:558통과/11건너뜀, MariaDB569개:566통과/3건너뜀, 실패0.
+- 신규8개 포함. 격리 업체8곳 등록/재실행, HWPX 구조·파싱, 브라우저·문서61품목 인쇄 검증.
+- 실제 Preview 카탈로그는 읽기 전용 조사만 수행. 일괄 삭제·중복 병합·분류 변경·기준량 추정·공개 배포 없음.
+- 원본HWP, 수불 거래 bulk import, 실제 자료 정리는 미완료로 구분. 상세: [강훈 피드백 보고서](KANGHOON_FEEDBACK_20261123.md).

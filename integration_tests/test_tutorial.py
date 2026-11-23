@@ -117,7 +117,7 @@ class NutritionistTutorialTests(TestCase):
         with override_settings(ACCOUNT_APPROVAL_MODE='auto',ACCOUNT_PUBLIC_SIGNUP_REQUIRES_APPROVAL=True):
             for kind in ['DIETITIAN','SUPPLIER']:
                 with self.subTest(kind=kind):
-                    data={'username':'tutorial-new-'+kind.lower(),'email':kind.lower()+'@example.invalid','signup_type':kind,'password1':'Tutorial-Test-Only-Password-584!','password2':'Tutorial-Test-Only-Password-584!','company_name':'합성 업체','contact_name':'합성 담당','contact_phone':'000'}
+                    data={'organization_mode':'CREATE','organization_name':'테스트 소속 조직','username':'tutorial-new-'+kind.lower(),'email':kind.lower()+'@example.invalid','signup_type':kind,'password1':'Tutorial-Test-Only-Password-584!','password2':'Tutorial-Test-Only-Password-584!','company_name':'합성 업체','contact_name':'합성 담당','contact_phone':'000'}
                     self.assertRedirects(self.client.post(reverse('signup'),data),reverse('login'))
                     u=User.objects.get(username=data['username']);self.assertFalse(u.is_active);self.assertEqual(u.account_state,'PENDING')
                     self.assertFalse(u.is_superuser);self.assertFalse(self.client.login(username=u.username,password=data['password1']))

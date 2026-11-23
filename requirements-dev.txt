@@ -1,0 +1,4 @@
+# Test-only dependencies (not needed in the production image).
+-r requirements.txt
+# integration_tests/test_workflows.py builds a legacy .xls upload fixture with xlwt.
+xlwt==1.3.0

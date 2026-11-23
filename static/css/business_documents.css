@@ -1,0 +1,26 @@
+/* A4 business documents: independent of dashboard and screen card widths. */
+@media screen {
+ .snp-shell .snp-workspace :is(.a4-preview-container,.a4-container):has(.business-document) {display:block;overflow-x:auto;padding:20px 0;}
+ .snp-shell .snp-workspace .business-document {width:190mm;min-width:190mm;min-height:0;box-sizing:border-box;padding:10mm;margin:0 auto;flex:none;}
+}
+.snp-shell .snp-workspace .business-document :is(th,td) {padding:5px 4px;font-size:11px;line-height:1.45;overflow-wrap:anywhere;white-space:normal;}
+.snp-shell .snp-workspace .business-document table {table-layout:fixed;width:100%;}
+.snp-shell .snp-workspace .business-document :is(h1,h2,h3) {overflow-wrap:anywhere;}
+@media print {
+ @page {size:A4 portrait;margin:10mm;}
+ html,body,.snp-application,.snp-workspace-wrap,.snp-workspace {height:auto!important;min-height:0!important;display:block!important;width:auto!important;margin:0!important;padding:0!important;}
+ .snp-ui-chrome,.sp-hero,.document-toolbar,.sp-actions,.no-print {display:none!important;}
+ .snp-shell .snp-workspace :is(.a4-preview-container,.a4-container):has(.business-document) {display:block!important;position:static!important;overflow:visible!important;padding:0!important;margin:0!important;width:100%!important;}
+ .snp-shell .snp-workspace .business-document {width:100%!important;min-width:0!important;max-width:none!important;min-height:0!important;height:auto!important;padding:0!important;margin:0!important;box-shadow:none!important;}
+ .business-document thead {display:table-header-group;}
+ .business-document tr {display:table-row!important;break-inside:avoid;}
+}
+.snp-shell .snp-workspace .business-document .summary-card {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;}
+.snp-shell .snp-workspace .business-document .summary-card > div {min-width:0;overflow-wrap:anywhere;}
+.snp-shell .snp-workspace .business-document .summary-card > div:last-child {grid-column:1/-1;border-top:1px solid #cbd2d9;padding-top:8px;}
+.snp-shell .snp-workspace .business-document .summary-card .val {display:block;font-size:14px;line-height:1.5;margin-top:4px;}
+.snp-shell .snp-workspace .business-document .doc-info-bar {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+.snp-shell .snp-workspace .business-document h1 {border-left:0!important;padding-left:0!important;}
+.business-doc-signature {gap:16px;align-items:flex-start;}
+.business-doc-signature > div:first-child {flex:1;min-width:0;}
+.business-doc-signature > div:last-child {flex:0 0 110px;}

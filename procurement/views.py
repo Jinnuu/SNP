@@ -126,9 +126,24 @@ def order_create(request):
     amounts = request.GET.getlist("amounts")
     target_date = request.GET.get("target_date")
     shortage_map = {}
+    shortage_by_id = {}
 
     # Explicit name/amount pairs take priority, including numeric ingredient names.
-    if items_names and amounts:
+    explicit_ids = request.GET.getlist('ingredient_ids')
+    if explicit_ids:
+        from .workflow import quantity
+        from django.core.exceptions import ValidationError
+        from django.http import HttpResponseBadRequest
+        try:
+            ids = [int(value) for value in explicit_ids]
+            if len(ids) != len(amounts) or len(ids) != len(set(ids)) or any(pk <= 0 for pk in ids):
+                raise ValueError()
+            if Ingredient.objects.filter(pk__in=ids).count() != len(ids):
+                raise ValueError()
+            shortage_by_id = {str(pk): str(quantity(value, '부족 수량')) for pk,value in zip(ids,amounts)}
+        except (ValueError, TypeError, ValidationError):
+            return HttpResponseBadRequest('식재료 ID와 부족 수량을 확인하세요.')
+    elif items_names and amounts:
         shortage_map = dict(zip(items_names, amounts))
     elif items_names:
         raw_ids = [part.strip() for item in items_names for part in item.split(",")]
@@ -137,12 +152,15 @@ def order_create(request):
             shortage = ing.safe_stock_level - ing.calc_stock
             if shortage > 0:
                 shortage_map[ing.name] = str(shortage.quantize(Decimal("0.01")))
+                shortage_by_id[str(ing.pk)] = str(shortage)
     elif target_date:
         requirements = get_all_day_requirements(target_date)
         for name, data in requirements.get("items", {}).items():
             order_amount = to_decimal(data.get("order_amount", 0))
             if order_amount > 0:
                 shortage_map[name] = str(order_amount)
+                if data.get("ingredient_id") is not None:
+                    shortage_by_id[str(data["ingredient_id"])] = str(order_amount)
 
     ingredients = Ingredient.objects.exclude(name__icontains="테스트").order_by("name")
     categories = (
@@ -161,6 +179,7 @@ def order_create(request):
             "ingredients": ingredients,
             "categories": categories,
             "shortage_map": shortage_map,
+            "shortage_by_id": shortage_by_id,
             "request_key": uuid.uuid4(),
             "target_date": target_date or date.today().isoformat(),
         },
@@ -339,6 +358,13 @@ def order_from_mealplan(request):
         for ingredient in Ingredient.objects.exclude(name__icontains="테스트")
     }
 
+    from meals.models import Recipe
+    missing_amounts = Recipe.objects.filter(required_amount__isnull=True,
+        menu__dietmenu__diet_plan__target_date__range=(start_date, end_date + timedelta(days=3))).select_related('menu', 'ingredient').distinct()
+    if missing_amounts.exists():
+        messages.error(request, '1인분 기준량 미입력: ' + ', '.join(f'{r.menu.name}/{r.ingredient.name}' for r in missing_amounts[:10]) + '. 레시피 수정 후 발주량을 계산하세요.')
+        return render(request, 'procurement/order_from_mealplan.html', {'start_date': start_date, 'end_date': end_date, 'grouped_orders': [], 'selected_days': selected_days, 'day_choices': DAY_CHOICES, 'missing_recipe_amounts':missing_amounts[:50]})
+
     initial_stock_balance = stock_balance.copy()
     grouped_orders = []
 
@@ -377,19 +403,28 @@ def order_from_mealplan(request):
 
         date_plans = []
         for plan in plans:
-            serving_count, serving_source = get_serving_count(plan)
+            serving_count=plan.final_headcount if plan.final_headcount is not None else 0
+            serving_source='최종 발주 기준 인원' if plan.final_headcount is not None else '미확정 · 발주 기준 인원을 확정하세요'
+            from forecasting.models import AttendancePrediction
+            key={'조식':'breakfast','중식':'lunch','석식':'dinner'}.get(plan.meal_type)
+            ai_reference=AttendancePrediction.objects.current().filter(prediction_date=plan.target_date,meal_type=key).first()
 
             dt = plan.target_date
             dt_str = f"{dt.strftime('%d일')}({WEEKDAYS_KO[dt.weekday()]})"
             meal_type_display = f"{dt_str} {plan.meal_type}"
 
             plan_item = {
+                "plan_id": plan.pk,
                 "target_date": plan.target_date,
                 "meal_type": plan.meal_type,
                 "meal_type_display": meal_type_display,
                 "headcount": plan.headcount,
+                "final_headcount": plan.final_headcount,
+                "is_served": plan.is_served,
                 "serving_count": serving_count,
                 "serving_source": serving_source,
+                "ai_count": ai_reference.predicted_count if ai_reference else None,
+                "headcount_confirmed": plan.final_headcount is not None,
                 "menus": [],
             }
 
