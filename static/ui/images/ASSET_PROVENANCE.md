@@ -1,5 +1,9 @@
-# Fresh produce banner
+# 식재료 배너 출처
 
-`fresh-produce-original.png` is an original AI-generated photographic-style asset created with the built-in image generation tool on 2026-11-05 for this SNP UI experiment. It contains no copied DOREMI photography, branding, logo, advertising or personal information. It is decorative, not evidence of actual food deliveries or products offered by a supplier. Use follows the image-generation service terms; this is not represented as a third-party stock photo or independently certified copyright clearance. No external image CDN is required. Original output is retained privately in the Codex generated-images directory.
+`fresh-produce-original.png`는 2026-11-05 프로젝트 화면용으로 제작한 합성 이미지입니다. 실제 식재료 납품 사진이나 공급업체가 판매하는 제품의 증빙이 아닙니다.
 
-Prompt: fresh lettuce, cucumber, broccoli, tomatoes, carrots, green apples and lemon on an ivory tabletop; daylight; calm empty space on the left; professional food photography; no typography/logos/people/packaging.
+- 이미지 생성 서비스를 이용해 제작했으며 해당 서비스의 이용 조건을 따릅니다.
+- 참고 화면의 사진·로고·광고를 복제하지 않았습니다.
+- 외부 스톡 사진의 라이선스나 독립적인 저작권 검증을 확보한 것으로 표시하지 않습니다.
+- 원본 제작 기록은 비공개 로컬 자료로 보존합니다.
+- 이미지 파일은 로컬 정적 자산으로 제공하며 외부 이미지 CDN에 의존하지 않습니다.

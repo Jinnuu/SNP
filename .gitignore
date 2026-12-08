@@ -101,3 +101,11 @@ model/
 /docs/presentation/demo_artifacts/*.xlsx
 /docs/ui-redesign/screenshots/
 /docs/ui-redesign/preview-screenshots/
+
+# School submission originals and superseded private working reports.
+/2026_졸업작품산출물_*_SNP.zip
+/docs/analysis/
+/docs/presentation/
+/docs/ui-redesign/*
+!/docs/ui-redesign/legacy-three-modes/
+/docs/demo_data/
