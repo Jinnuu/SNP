@@ -1,5 +1,0 @@
-Migrations for 'forecasting':
-  forecasting/migrations/0003_attendanceprediction_revision_and_more.py
-    + Add field revision to attendanceprediction
-    + Add field updated_at to attendanceprediction
-    + Create model PredictionRevision

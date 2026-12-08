@@ -1,6 +1,6 @@
 # SNP 현업 고도화 테스트 보고서
 
-> 최신 적용 상태(2026-11-06): 사용자 승인으로 Phase1+튜토리얼을 Preview에 배포했다. 실제 최고관리자는 **동일 PK1의 admin**, 기존 비밀번호/9계정/업무 데이터는 보존했고 공개 신규 가입은 승인 필요다. 아래의 미배포·승인 대기·verify-admin 표기는 해당 시점의 이력이다. 최신 실행/보존 결과는 [Preview 배포 보고서](NUTRITIONIST_PREVIEW_DEPLOYMENT.md), 화면은 [튜토리얼 개편](NUTRITIONIST_TUTORIAL_REDESIGN.md), 후속은 [Phase2 설계](NUTRITIONIST_PHASE2_PLAN.md)를 따른다.
+> 최신 적용 상태(2026-11-06): 사용자 승인으로 Phase1+튜토리얼을 Preview에 배포했다. 실제 최고관리자는 **동일 PK1의 admin**, 기존 비밀번호/9계정/업무 데이터는 보존했고 공개 신규 가입은 승인 필요다. 아래의 미배포·승인 대기·sample-main-admin 표기는 해당 시점의 이력이다. 최신 실행/보존 결과는 [Preview 배포 보고서](NUTRITIONIST_PREVIEW_DEPLOYMENT.md), 화면은 [튜토리얼 개편](NUTRITIONIST_TUTORIAL_REDESIGN.md), 후속은 [Phase2 설계](NUTRITIONIST_PHASE2_PLAN.md)를 따른다.
 
 2026-11-06 KST, 시작 HEAD `3ad73a8`, UI 리디자인 브랜치의 Phase 0/1 작업 코드 기준. 아래는 이번에 **새로 실행한** 결과다. 실서비스 계정/DB를 변경하는 업무 테스트는 수행하지 않았다.
 

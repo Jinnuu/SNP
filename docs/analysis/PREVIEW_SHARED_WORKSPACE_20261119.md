@@ -2,7 +2,7 @@
 
 ## 요청과 범위
 
-사용자 확인: 영양사·관리자, 특히 demo 계열/관리자/wlsdngur12가 같은 데이터를 사용할 수 있어야 한다. 영양사 신규 가입은 즉시 승인한다. 공급업체의 타 업체 발주·금액 공유는 요청 범위에 포함하지 않는다.
+사용자 확인: 영양사·관리자, 특히 demo 계열/관리자/sample-user-a가 같은 데이터를 사용할 수 있어야 한다. 영양사 신규 가입은 즉시 승인한다. 공급업체의 타 업체 발주·금액 공유는 요청 범위에 포함하지 않는다.
 
 - Preview만 공통 업무 공간으로 취급한다.
 - 기존 식단·메뉴·레시피·식수·재고·수불·발주 자료를 복제하거나 작성자를 바꾸지 않는다.
@@ -17,7 +17,7 @@
 
 사용자 요청에 따라 기존 approve_organization/review_member 서비스를 원자적 트랜잭션에서 사용했다. 시설 승인→회원 승인→기존 계정 활성화. 관리자 역할 및 조직 관리자 권한은 부여하지 않았다. 비밀번호·이메일·기존 PK를 변경하지 않았다. 기존 감사 로그에 처리 사실과 사유를 기록했다.
 
-wlsdngur12는 조사 당시부터 ACTIVE·활성 DIETITIAN이며 조직 소속 없이 기존 공통 데이터를 이용하는 계정이었다. 변경하지 않았다.
+sample-user-a는 조사 당시부터 ACTIVE·활성 DIETITIAN이며 조직 소속 없이 기존 공통 데이터를 이용하는 계정이었다. 변경하지 않았다.
 
 ## 신규 가입 정책
 
@@ -59,7 +59,7 @@ integration_tests/test_shared_workspace.py: 교차 시설 조회, 권한 보존,
 - MariaDB 전체515개: 512 pass,3 skip,실패·오류0.
 - Django check 통과, makemigrations --check --dry-run 변경 없음.
 - 격리 Chromium5지점: 가입→즉시 로그인→별도 신규 시설의 공통 메뉴 조회→재고 조회→실제 관리자 URL /accounts/manage/ 403. 공개 서비스에 새 계정을 만들지 않았다.
-- 실제 Preview demo/admin/nutrition_admin/wlsdngur12의 계정 활성·승인 상태와 식단/재고 조회 권한을 확인했다. demo 비밀번호를 알지 못하므로 해당 계정의 실제 비밀번호 로그인은 수행하지 않았다.
+- 실제 Preview demo/admin/NUTRITION_ADMIN_USERNAME/sample-user-a의 계정 활성·승인 상태와 식단/재고 조회 권한을 확인했다. demo 비밀번호를 알지 못하므로 해당 계정의 실제 비밀번호 로그인은 수행하지 않았다.
 - 기존 DB/cache 및 8000/8007/8010 컨테이너의 ID·이미지·시작 시각·마운트·포트 동일. 기존 비밀 파일 해시 동일.
 - web/recovery-mail/proxy만 전용 Compose 프로젝트에서 갱신. 데이터 migration 없음.
 - 비공개 백업·격리 복원 fingerprint 일치 확인 후 배포. 롤백 이미지 태그 pre-shared-workspace-20261119 보존.

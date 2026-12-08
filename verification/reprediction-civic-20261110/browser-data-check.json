@@ -1,1 +1,0 @@
-{"same_prediction_pks": [1, 2, 3], "predictions": [{"meal": "breakfast", "count": 44, "model": "best_model_breakfast.pkl"}, {"meal": "lunch", "count": 233, "model": "best_model_lunch.pkl"}, {"meal": "dinner", "count": 135, "model": "best_model_dinner.pkl"}], "manual": 360, "final": 351, "observed": 349, "stock_logs": 0, "orders": 0}

@@ -14,8 +14,8 @@
 
 ```bash
 docker compose -p snp-ui-preview --env-file .ui-preview/compose.env -f compose.ui-preview.yml exec -T web \
-  python -B manage.py approve_preview_signups --actor verify-admin \
-  --confirmed-signup wlsdngur12 swwlsdngur12
+  python -B manage.py approve_preview_signups --actor sample-main-admin \
+  --confirmed-signup sample-user-a sample-user-b
 ```
 
 PENDING 분류와 승인 각각을 기록하며 두 번째 실행은 승인 0건이다. 다른 기존 비활성 계정 1개는 LEGACY_INACTIVE로 남겼다. 임의 이메일 입력, 비밀번호 재설정, 소유권 변경은 하지 않았다.

@@ -9,7 +9,7 @@
 | 접속 | https://ui.jinnuu.site / 기존8011 Preview |
 | 관리자 | **PK1, username admin**, MAIN_ADMIN·staff·superuser·활성·ACTIVE 유지 |
 | 비밀번호 | **기존 비밀번호 유지**. 출력/추측/재설정/실제 계정 로그인 안 함 |
-| 계정 수 | 9→9, MAIN1명, verify-admin0명 |
+| 계정 수 | 9→9, MAIN1명, sample-main-admin0명 |
 | 신규 공개 가입 | 영양사·공급업체 모두 PENDING/비활성. 계정 승인과 업체 소속 확인/관리자 심사 별도 |
 | 기존 활성/정지 계정 | 상태·권한·이메일·개인정보·그룹·연결 관계 보존 |
 | 교체한 서비스 | snp-ui-preview의 web/recovery-mail/proxy3개만 |
@@ -20,7 +20,7 @@
 
 ## 1. 사전 조사와 복구 게이트
 
-기존 Phase1 테스트/운영 보고서와 현재 브랜치/HEAD/status/AGENTS를 확인했다. worktree에는 change_password.sh만 미추적 상태였고 이를 읽거나 실행/수정/커밋하지 않았다. Docker 컨테이너 상태와 보존 대상8개의 메타데이터를 기록했다. 실제 DB는 snp_ui_preview/db, 최초9계정/MAIN PK1 verify-admin/대상admin 충돌 없음이었다.
+기존 Phase1 테스트/운영 보고서와 현재 브랜치/HEAD/status/AGENTS를 확인했다. worktree에는 change_password.sh만 미추적 상태였고 이를 읽거나 실행/수정/커밋하지 않았다. Docker 컨테이너 상태와 보존 대상8개의 메타데이터를 기록했다. 실제 DB는 snp_ui_preview/db, 최초9계정/MAIN PK1 sample-main-admin/대상admin 충돌 없음이었다.
 
 - 기존 실행 이미지는 `snp-ui-preview-web:pre-tutorial-3236e07`, `snp-ui-preview-proxy:pre-tutorial-3236e07` 태그로 보존했다.
 - candidate는 `snp-ui-preview-{web,proxy}:tutorial-20261106`로 빌드했다. AI 파일/학습·추론 로직·의존성은 교체하지 않았다.
@@ -68,7 +68,7 @@ docker compose -p snp-ui-preview --env-file .ui-preview/compose.env \
 | 업체 소속/조리지시서 | 2→2 / 1→1 |
 | 새 감사 | account.username_changed1건만 추가. 기존 감사 FK/역사 라벨 보존 |
 
-`data-preservation.json`은 같은 PK의 암호·개인정보·권한·그룹과 모든 기존 참조 보존을 기록한다. 공개 읽기 검증 후에도 같은 비교를 다시 통과했다. `readonly_seed_check.py`는 배포된 seed를 **SQL 쓰기 차단 wrapper** 아래 실제 재실행했다. SELECT12개/데이터 쓰기0/9계정 유지/verify-admin 재생성 없음이었다. 예기치 않은 INSERT가 있었다면 실행 전에 차단하도록 했다.
+`data-preservation.json`은 같은 PK의 암호·개인정보·권한·그룹과 모든 기존 참조 보존을 기록한다. 공개 읽기 검증 후에도 같은 비교를 다시 통과했다. `readonly_seed_check.py`는 배포된 seed를 **SQL 쓰기 차단 wrapper** 아래 실제 재실행했다. SELECT12개/데이터 쓰기0/9계정 유지/sample-main-admin 재생성 없음이었다. 예기치 않은 INSERT가 있었다면 실행 전에 차단하도록 했다.
 
 ## 4. 새 실행 검증
 
@@ -97,7 +97,7 @@ Django325개는 두 DB의 같은 테스트 반복이다. 기존309+신규16이�
 
 복원본에서 같은PK의 rename→seed→역방향 rename을 테스트했다. 운영 SQL 덤프 restore는 실행하지 않았다. 배포가 실패했다면 다음 순서를 사용한다.
 
-1. 실제 대상 PK/현재 아이디·충돌을 재확인. 이미 rename된 경우 검증된 candidate 명령으로 admin→verify-admin을 같은 PK1에서 역변경한다. 충돌이 생겼으면 삭제/병합하지 않고 중단한다.
+1. 실제 대상 PK/현재 아이디·충돌을 재확인. 이미 rename된 경우 검증된 candidate 명령으로 admin→sample-main-admin을 같은 PK1에서 역변경한다. 충돌이 생겼으면 삭제/병합하지 않고 중단한다.
 2. 보존한 pre-tutorial 이미지로 web/proxy 기본 태그를 되돌리고 Preview web/mail/proxy만 복구한다. DB/cache/volumes는 유지한다.
 3. env 원본은 private에 보존돼 있다. 다만 구버전이 public opt-in을 모르면 가입 승인을 유지하기 위해 구버전의 ACCOUNT_APPROVAL_MODE=manual 대안을 사용해야 한다. 기존 active 계정은 그대로이며 정책 차이는 기록한다. auto를 무심코 되살리지 않는다.
 4. 사용자가 새로 만든 데이터나 기존 로그를 지우는 DB 초기화/덤프 덮어쓰기 방식은 사용하지 않는다. 복구 원인과 추가 승인 필요 사항을 보고한다.

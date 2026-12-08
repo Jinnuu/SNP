@@ -1,6 +1,6 @@
 # SNP 현업 영양사 관점 제품 감사
 
-> 최신 적용 상태(2026-11-06): 사용자 승인으로 Phase1+튜토리얼을 Preview에 배포했다. 실제 최고관리자는 **동일 PK1의 admin**, 기존 비밀번호/9계정/업무 데이터는 보존했고 공개 신규 가입은 승인 필요다. 아래의 미배포·승인 대기·verify-admin 표기는 해당 시점의 이력이다. 최신 실행/보존 결과는 [Preview 배포 보고서](NUTRITIONIST_PREVIEW_DEPLOYMENT.md), 화면은 [튜토리얼 개편](NUTRITIONIST_TUTORIAL_REDESIGN.md), 후속은 [Phase2 설계](NUTRITIONIST_PHASE2_PLAN.md)를 따른다.
+> 최신 적용 상태(2026-11-06): 사용자 승인으로 Phase1+튜토리얼을 Preview에 배포했다. 실제 최고관리자는 **동일 PK1의 admin**, 기존 비밀번호/9계정/업무 데이터는 보존했고 공개 신규 가입은 승인 필요다. 아래의 미배포·승인 대기·sample-main-admin 표기는 해당 시점의 이력이다. 최신 실행/보존 결과는 [Preview 배포 보고서](NUTRITIONIST_PREVIEW_DEPLOYMENT.md), 화면은 [튜토리얼 개편](NUTRITIONIST_TUTORIAL_REDESIGN.md), 후속은 [Phase2 설계](NUTRITIONIST_PHASE2_PLAN.md)를 따른다.
 
 > 2026-11-06 후속 구현: 아래 본문은 최초 읽기 전용 감사/계획 이력이다. 이후 UI 브랜치에서 Phase 0/1 코드를 수정·격리 검증했다. **실제 Preview는 미배포이며 계정/정책은 그대로다.** 최신 결과는 [구현 보고서](NUTRITIONIST_IMPLEMENTATION_REPORT.md), [테스트 보고서](NUTRITIONIST_TEST_REPORT.md), [운영 준비도](NUTRITIONIST_OPERATION_READINESS.md) 및 이 문서 끝의 후속 상태를 따른다.
 
@@ -28,11 +28,11 @@
 
 | 아이디 | MAIN_ADMIN | superuser | 활성 | 승인/RBAC | 로그인 가능 조건 |
 |---|---|---|---|---|---|
-| `verify-admin` | 유효 역할 MAIN_ADMIN, `SNP_ROLE_MAIN_ADMIN` 소속 | 예; staff도 예 | 예 | ACTIVE, rbac_managed=True | 기존의 올바른 비밀번호, 정상 CSRF/쿠키, 로그인 제한 미초과 |
+| `sample-main-admin` | 유효 역할 MAIN_ADMIN, `SNP_ROLE_MAIN_ADMIN` 소속 | 예; staff도 예 | 예 | ACTIVE, rbac_managed=True | 기존의 올바른 비밀번호, 정상 CSRF/쿠키, 로그인 제한 미초과 |
 
 이 조회 범위에서 다른 MAIN/SYSTEM_ADMIN 그룹·legacy ADMIN·superuser 후보는 없었다. 이 계정의 legacy role은 ADMIN이며 유효 역할은 MAIN_ADMIN이다. `SYSTEM_ADMIN`은 코드에서 MAIN_ADMIN으로 호환되며, 현재 별도 SYSTEM_ADMIN 그룹 관리자는 확인되지 않았다. 새 앱 MAIN 역할 자체가 Django staff/superuser를 부여하지는 않는다(`accounts/rbac.py:roles`, `accounts/admin_requests.py`).
 
-- 로그인: `https://ui.jinnuu.site/accounts/login/`에 `verify-admin`과 소유자가 아는 기존 비밀번호 사용. 이번 조사에서 비밀번호 성공 여부는 검증하지 않았다.
+- 로그인: `https://ui.jinnuu.site/accounts/login/`에 `sample-main-admin`과 소유자가 아는 기존 비밀번호 사용. 이번 조사에서 비밀번호 성공 여부는 검증하지 않았다.
 - MAIN 화면: `/accounts/manage/dashboard/`, `/accounts/manage/requests/`, `/accounts/manage/permissions/`, `/accounts/manage/audit/`. 공통 RBAC 미들웨어와 `admins.manage`/`accounts.manage`, 대상 보호가 적용된다. native `/admin/`은 MAIN 기능 외에 Django staff 조건도 필요하다. 뒤의 기존 공급업체 경로 결함은 별도 예외다.
 - **비밀번호 원문은 DB에서 조회할 수 없다.** 해시는 원문 복구 수단이 아니다. 해시·토큰·세션·secret 파일을 출력/공유하지 않는다.
 - 먼저 계정 소유자/프로젝트 책임자와 서버 운영 권한을 확인한다. 시범 공용 안내가 있더라도 관리자 비밀번호를 일반 시연자에게 재공유하지 않는다.
@@ -42,7 +42,7 @@
 ```sh
 cd /home/woohyeak/sprint7-integration
 docker compose -p snp-ui-preview --env-file .ui-preview/compose.env \
-  -f compose.ui-preview.yml exec web python manage.py changepassword verify-admin
+  -f compose.ui-preview.yml exec web python manage.py changepassword sample-main-admin
 ```
 
 신규 `admin` 생성, 기존 관리자 비밀번호/권한 변경은 이번 범위가 아니며 별도 승인이 필요하다.

@@ -9,8 +9,8 @@
 | 아이디 | PK | 권한 | 소속/접근 범위 |
 |---|---:|---|---|
 | admin | 1 유지 | 기존 MAIN_ADMIN, superuser/staff 유지 | 전체 관리 |
-| nutrition_admin | 12 신규 | DIETITIAN + 영양사 조직 관리자, staff/superuser 아님 | SNP Preview 급식시설, 기존 단일 시설 업무 |
-| procurement_admin | 13 신규 | SUPPLIER + 공급업체 조직 관리자, staff/superuser 아님 | QA[A]/식품(Supplier1, 원래 발주용 User3) 및 그 업체의 수주·납품 |
+| NUTRITION_ADMIN_USERNAME | 12 신규 | DIETITIAN + 영양사 조직 관리자, staff/superuser 아님 | SNP Preview 급식시설, 기존 단일 시설 업무 |
+| SUPPLIER_ADMIN_USERNAME | 13 신규 | SUPPLIER + 공급업체 조직 관리자, staff/superuser 아님 | QA[A]/식품(Supplier1, 원래 발주용 User3) 및 그 업체의 수주·납품 |
 
 세 계정 비밀번호는 사용자가 지정한 값으로 설정했다. **비밀번호·해시·토큰은 이 보고서와 Git에 기록하지 않는다.** 기존 admin 비밀번호 변경은 이번 사용자 명시 승인에 따른 예외다. 다른 기존 사용자 비밀번호는 유지했다. admin의 이메일·속성·PK·기존 그룹과 연결은 보존했다. 계정 수는11→13, 유효 최고관리자 수는 동일하다.
 
@@ -74,8 +74,8 @@ docker compose -p snp-ui-preview --env-file .ui-preview/compose.env -f compose.u
 ### 공개 검증 상세
 
 - admin: HTTPS 로그인, Secure/HttpOnly 세션, 최고관리자 화면 및 조직2개 표시.
-- nutrition_admin: HTTPS 로그인, 자기 시설 직원 관리 버튼, 재고/식수 업무 조회200, 전역 사용자 관리403.
-- procurement_admin: HTTPS 로그인, 자기 업체 조직 관리, 자기 발주2번200, 타 업체 발주1번404, 구매자 재고/전역 사용자 관리403.
+- NUTRITION_ADMIN_USERNAME: HTTPS 로그인, 자기 시설 직원 관리 버튼, 재고/식수 업무 조회200, 전역 사용자 관리403.
+- SUPPLIER_ADMIN_USERNAME: HTTPS 로그인, 자기 업체 조직 관리, 자기 발주2번200, 타 업체 발주1번404, 구매자 재고/전역 사용자 관리403.
 - 공개 로그아웃 정상.
 - 모바일 회원가입 조직 신청 및 공급업체 입력 펼침·가로 넘침 없음. 실제 공개 신규 가입 제출은 하지 않았다.
 

@@ -37,7 +37,7 @@
 
 ## 강훈 데이터: 기존 데이터 보존
 
-`prepare_shared_fixture ... --nutrition-admin nutrition_admin --supplier-admin procurement_admin --keep-existing-meals --output <새 파일>` 옵션을 추가했다. 이 명령은 준비 파일 생성용이며 DB에 쓰지 않는다.
+`prepare_shared_fixture ... --nutrition-admin NUTRITION_ADMIN_USERNAME --supplier-admin SUPPLIER_ADMIN_USERNAME --keep-existing-meals --output <새 파일>` 옵션을 추가했다. 이 명령은 준비 파일 생성용이며 DB에 쓰지 않는다.
 
 Preview 읽기 전용 대조:
 

@@ -1,6 +1,6 @@
 # SNP 현업 개선 백로그
 
-> 최신 적용 상태(2026-11-06): 사용자 승인으로 Phase1+튜토리얼을 Preview에 배포했다. 실제 최고관리자는 **동일 PK1의 admin**, 기존 비밀번호/9계정/업무 데이터는 보존했고 공개 신규 가입은 승인 필요다. 아래의 미배포·승인 대기·verify-admin 표기는 해당 시점의 이력이다. 최신 실행/보존 결과는 [Preview 배포 보고서](NUTRITIONIST_PREVIEW_DEPLOYMENT.md), 화면은 [튜토리얼 개편](NUTRITIONIST_TUTORIAL_REDESIGN.md), 후속은 [Phase2 설계](NUTRITIONIST_PHASE2_PLAN.md)를 따른다.
+> 최신 적용 상태(2026-11-06): 사용자 승인으로 Phase1+튜토리얼을 Preview에 배포했다. 실제 최고관리자는 **동일 PK1의 admin**, 기존 비밀번호/9계정/업무 데이터는 보존했고 공개 신규 가입은 승인 필요다. 아래의 미배포·승인 대기·sample-main-admin 표기는 해당 시점의 이력이다. 최신 실행/보존 결과는 [Preview 배포 보고서](NUTRITIONIST_PREVIEW_DEPLOYMENT.md), 화면은 [튜토리얼 개편](NUTRITIONIST_TUTORIAL_REDESIGN.md), 후속은 [Phase2 설계](NUTRITIONIST_PHASE2_PLAN.md)를 따른다.
 
 > 2026-11-06 후속 구현: 아래 본문은 최초 읽기 전용 감사/계획 이력이다. 이후 UI 브랜치에서 Phase 0/1 코드를 수정·격리 검증했다. **실제 Preview는 미배포이며 계정/정책은 그대로다.** 최신 결과는 [구현 보고서](NUTRITIONIST_IMPLEMENTATION_REPORT.md), [테스트 보고서](NUTRITIONIST_TEST_REPORT.md), [운영 준비도](NUTRITIONIST_OPERATION_READINESS.md) 및 이 문서 끝의 후속 상태를 따른다.
 
@@ -55,7 +55,7 @@
 - 현재 문제/근거: `deploy/ui-preview/seed_preview.py:12–18`은 새 시범 관리자/영양사/공급업체를 하나의 private demo secret으로 초기화한다. 이번에는 현재 비밀번호/해시를 읽거나 비교하지 않았다.
 - 재현/확인: 소유자가 공유 이력과 관리자 전용 비밀 관리 상태를 안전하게 확인한다. 일반 계정 비밀번호가 공유됐다면 관리자 초기값도 노출될 가능성을 조사한다. 보고서/로그에 값을 쓰지 않는다.
 - 기대 동작: 관리자 자격증명은 일반 시연 계정과 독립하고 기존 계정 자동 덮어쓰기 없이 명시적 승인 절차로만 변경.
-- 관련 파일: seed, `accounts/views.py`, 계정 복구/운영 안내. 선행 조건: 계정 소유권·변경 승인. 기존 verify-admin 보존.
+- 관련 파일: seed, `accounts/views.py`, 계정 복구/운영 안내. 선행 조건: 계정 소유권·변경 승인. 기존 sample-main-admin 보존.
 - 완료 기준: 관리자 비밀을 일반 사용자에게 안내하지 않으며 관리자 로그인·복구 책임자가 확인된다. 필요 변경은 사용자의 승인 후에만 수행한다.
 - 검증 방법: 격리 seed 테스트·소유자의 비공개 운영 점검. 현재 동일 비밀번호라고 단정하거나 실제 로그인을 추측 시도하지 않는다.
 

@@ -1,6 +1,6 @@
 # SNP 현업 고도화 구현 보고서 — Phase 0/1
 
-> 최신 적용 상태(2026-11-06): 사용자 승인으로 Phase1+튜토리얼을 Preview에 배포했다. 실제 최고관리자는 **동일 PK1의 admin**, 기존 비밀번호/9계정/업무 데이터는 보존했고 공개 신규 가입은 승인 필요다. 아래의 미배포·승인 대기·verify-admin 표기는 해당 시점의 이력이다. 최신 실행/보존 결과는 [Preview 배포 보고서](NUTRITIONIST_PREVIEW_DEPLOYMENT.md), 화면은 [튜토리얼 개편](NUTRITIONIST_TUTORIAL_REDESIGN.md), 후속은 [Phase2 설계](NUTRITIONIST_PHASE2_PLAN.md)를 따른다.
+> 최신 적용 상태(2026-11-06): 사용자 승인으로 Phase1+튜토리얼을 Preview에 배포했다. 실제 최고관리자는 **동일 PK1의 admin**, 기존 비밀번호/9계정/업무 데이터는 보존했고 공개 신규 가입은 승인 필요다. 아래의 미배포·승인 대기·sample-main-admin 표기는 해당 시점의 이력이다. 최신 실행/보존 결과는 [Preview 배포 보고서](NUTRITIONIST_PREVIEW_DEPLOYMENT.md), 화면은 [튜토리얼 개편](NUTRITIONIST_TUTORIAL_REDESIGN.md), 후속은 [Phase2 설계](NUTRITIONIST_PHASE2_PLAN.md)를 따른다.
 
 2026-11-06 KST. 작업 브랜치 `feature/ui-redesign-three-modes`, 시작 HEAD `3ad73a8bb2caadfe6e9fc0e628f814fbcc9e3617`. 안정 `sprint-final`은 `133b950221bd9cc1effaa51539abf7f88bb095c1` 보존. 최종 로컬 커밋은 이 보고서를 포함하는 Git log와 작업 완료 응답을 따른다.
 
@@ -10,14 +10,14 @@
 
 시작 worktree에는 감사 문서 3개와 사용자 소유로 취급한 `change_password.sh`가 미추적 상태였다. 해당 스크립트는 실행·수정·커밋하지 않았다. 참고 문서와 original `~/sprint7`을 변경하지 않았다. 기존 운영 서비스 및 Preview의 컨테이너/볼륨/네트워크는 변경하지 않았다.
 
-실제 Preview 읽기 전용 사전 검사는 MariaDB `snp_ui_preview`, host `db`, 가입 모드 auto, 사용자 9명, 활성 MAIN 1명(PK=1, username=`verify-admin`, staff/superuser/ACTIVE), username `admin` 충돌 없음이었다. 이는 비밀번호 로그인 성공을 의미하지 않는다. 비밀 환경값·비밀번호 해시·세션/토큰을 보고하지 않았다.
+실제 Preview 읽기 전용 사전 검사는 MariaDB `snp_ui_preview`, host `db`, 가입 모드 auto, 사용자 9명, 활성 MAIN 1명(PK=1, username=`sample-main-admin`, staff/superuser/ACTIVE), username `admin` 충돌 없음이었다. 이는 비밀번호 로그인 성공을 의미하지 않는다. 비밀 환경값·비밀번호 해시·세션/토큰을 보고하지 않았다.
 
 ## 작업 단위별 결과
 
 | 항목 | 실제 변경 | 검증/잔여 범위 |
 |---|---|---|
 | AUD-01 | 기존 업체 계정 수정·프로필 생성/수정/삭제가 공통 대상 보호를 통과. 권한 변경과 같은 policy mutex 및 사용자 행 잠금, 거부 감사는 rollback 밖 기록 | SUB→공급업체 겸 MAIN/SUB/자기 계정 차단, MAIN→SUB·SUB→일반 업체 허용, 일반 공급업체 차단. 관련 Django·실제 CSRF POST 브라우저 통과 |
-| AUD-02 | 새 관리자 초기 secret을 demo secret과 분리. 비어 있거나 같은 secret이면 원자적 실패. 기존 MAIN이 이름을 바꿔도 seed가 `verify-admin`을 재생성하지 않음 | 격리 테스트 통과. **실제 기존 관리자 비밀번호가 분리됐다는 뜻은 아님**. 기존 비밀번호와 private 파일을 변경하지 않음 |
+| AUD-02 | 새 관리자 초기 secret을 demo secret과 분리. 비어 있거나 같은 secret이면 원자적 실패. 기존 MAIN이 이름을 바꿔도 seed가 `sample-main-admin`을 재생성하지 않음 | 격리 테스트 통과. **실제 기존 관리자 비밀번호가 분리됐다는 뜻은 아님**. 기존 비밀번호와 private 파일을 변경하지 않음 |
 | AUD-03 | 공개 가입에 승인 요구를 강제할 수 있는 명시적 opt-in 추가. 가입 성공 메시지를 저장된 활성 상태에 맞춤 | manual/auto 기존 회귀와 opt-in 테스트 통과. 실제 Preview auto 정책 전환은 미실행/승인 대기 |
 | AUD-04 | 공통 보고 read model로 AI/수동/최종/실측 분리. 실제 값은 연결된 MealForecast.actual_count만 사용. 결측은 null/미입력, 실측0은0, 분모0/결측 오차 산출 불가 | HTML·JSON·Excel 테스트/브라우저 통과. 실측 입력 UI·책임/수정 이력은 만들지 않음 |
 | AUD-05 | 업로드 시 기존 식단 잠금·사용 완료 차단·전체 파일 트랜잭션 보존. 수동/AJAX/업로드/레시피 변경 시 발주 재검토 표식. 완료 메뉴·레시피 일반 편집/업로드 및 native admin 편집 보호. 발주 snapshot/조리 메모 참조 식단 삭제 방지 | 단일/다중 업로드 rollback·서버 폼·AJAX·보호 테스트 통과. 이미 발행됐지만 아직 사용 전인 조리지시서 snapshot은 Phase 2 |
@@ -59,10 +59,10 @@
 
 ## 관리자 username 변경 계획 — 아직 승인 필요
 
-현재 사전 검사: PK1의 verify-admin, 사용자9/활성 MAIN1, admin 충돌 없음. 승인 직전 재검사가 필요하다.
+현재 사전 검사: PK1의 sample-main-admin, 사용자9/활성 MAIN1, admin 충돌 없음. 승인 직전 재검사가 필요하다.
 
 1. 소유권/작업자·현재 계정·충돌·계정/MAIN 수를 재확인하고 최신 private 백업을 격리 DB에 복원 검증한다.
-2. 기존 seed를 유지한 채 이름만 바꾸면 재시작 시 verify-admin 재생성 위험이 있으므로, 이번 seed 보호 코드가 사용되는 실행 경로를 먼저 확보한다. 실제 서비스 배포는 별도 승인 대상이다.
+2. 기존 seed를 유지한 채 이름만 바꾸면 재시작 시 sample-main-admin 재생성 위험이 있으므로, 이번 seed 보호 코드가 사용되는 실행 경로를 먼저 확보한다. 실제 서비스 배포는 별도 승인 대상이다.
 3. 검토된 명령이 설치된 **Preview 전용** 환경에서 우선 dry run한다. 현재 실행 중인 이전 이미지에 새 명령이 이미 있다고 가정하지 않는다.
 
 ```sh
@@ -76,9 +76,9 @@ docker compose -p snp-ui-preview --env-file .ui-preview/compose.env -f compose.u
 
 ORM 계획은 `transaction.atomic` → `policy_lock` → User PK1 행 잠금 → source/target 충돌·MAIN 검사 → `user.username='admin'; user.save(update_fields=['username'])` → PK/암호/개인정보/그룹·권한/계정 수 보존 확인 → 감사 기록이다. 비밀번호 값은 비교에만 사용하며 출력하지 않는다. FK는 PK 불변이므로 기존 발주/소속/감사/신청 참조가 유지된다. 새 감사 이벤트는 추가하되 기존 역사 라벨은 당시 이름 그대로 둔다.
 
-롤백은 admin이 같은 PK1이고 verify-admin 충돌이 없을 때, 같은 명령의 `--source admin --target verify-admin --apply --expected-pk 1`로 수행한다. 충돌/다른 계정·권한 변화가 있으면 강제 병합/삭제하지 않고 중단한다. 비밀번호를 되돌리거나 새 공용 비밀번호를 설정하지 않는다. 이 경로는 격리 DB에서 테스트했으며 실제 DB에서는 실행하지 않았다.
+롤백은 admin이 같은 PK1이고 sample-main-admin 충돌이 없을 때, 같은 명령의 `--source admin --target sample-main-admin --apply --expected-pk 1`로 수행한다. 충돌/다른 계정·권한 변화가 있으면 강제 병합/삭제하지 않고 중단한다. 비밀번호를 되돌리거나 새 공용 비밀번호를 설정하지 않는다. 이 경로는 격리 DB에서 테스트했으며 실제 DB에서는 실행하지 않았다.
 
-승인 후 안내는 아이디admin/기존 비밀번호 유지/로그인 URL/본인 확인 후 안전한 대화형 재설정 절차로 제한한다. **현재 실제 아이디는 아직 verify-admin이다.**
+승인 후 안내는 아이디admin/기존 비밀번호 유지/로그인 URL/본인 확인 후 안전한 대화형 재설정 절차로 제한한다. **현재 실제 아이디는 아직 sample-main-admin이다.**
 
 ## 공개 가입 정책 전환 계획 — 미실행
 

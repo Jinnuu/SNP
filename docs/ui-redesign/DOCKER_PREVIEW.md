@@ -9,7 +9,7 @@
 - Tailscale 연결된 기기: **http://100.65.149.96:8011/**
 - 서버 IP 경로: **http://14.138.108.72:8011/** (외부 방화벽/라우팅은 별도 확인 필요)
 - 세 화면 비교: 위 주소의 `/ui/compare/`.
-- 계정: 영양사 `verify-nutritionist`, 관리자 `verify-admin`, 공급업체 `verify-supplier`.
+- 계정: 영양사 `sample-dietitian`, 관리자 `sample-main-admin`, 공급업체 `sample-supplier`.
 - 비밀번호: 로컬 `.ui-preview/credentials.txt`에서 확인. 무작위 생성하며 Git·이미지·보고서에 포함하지 않는다.
 
 ```sh

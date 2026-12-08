@@ -1,6 +1,6 @@
 # SNP 운영 준비 수준 — Phase 1 후
 
-> 최신 적용 상태(2026-11-06): 사용자 승인으로 Phase1+튜토리얼을 Preview에 배포했다. 실제 최고관리자는 **동일 PK1의 admin**, 기존 비밀번호/9계정/업무 데이터는 보존했고 공개 신규 가입은 승인 필요다. 아래의 미배포·승인 대기·verify-admin 표기는 해당 시점의 이력이다. 최신 실행/보존 결과는 [Preview 배포 보고서](NUTRITIONIST_PREVIEW_DEPLOYMENT.md), 화면은 [튜토리얼 개편](NUTRITIONIST_TUTORIAL_REDESIGN.md), 후속은 [Phase2 설계](NUTRITIONIST_PHASE2_PLAN.md)를 따른다.
+> 최신 적용 상태(2026-11-06): 사용자 승인으로 Phase1+튜토리얼을 Preview에 배포했다. 실제 최고관리자는 **동일 PK1의 admin**, 기존 비밀번호/9계정/업무 데이터는 보존했고 공개 신규 가입은 승인 필요다. 아래의 미배포·승인 대기·sample-main-admin 표기는 해당 시점의 이력이다. 최신 실행/보존 결과는 [Preview 배포 보고서](NUTRITIONIST_PREVIEW_DEPLOYMENT.md), 화면은 [튜토리얼 개편](NUTRITIONIST_TUTORIAL_REDESIGN.md), 후속은 [Phase2 설계](NUTRITIONIST_PHASE2_PLAN.md)를 따른다.
 
 2026-11-06 KST. 작업 브랜치 `feature/ui-redesign-three-modes`. 이 문서는 소스에서 검증한 결과와 **아직 예전 코드가 실행 중인 실제 Preview**를 구분한다.
 
@@ -11,7 +11,7 @@
 | 영역 | 소스 상태 | 실제 서비스/운영 제한 |
 |---|---|---|
 | 관리자 계층 | 기존 업체 경로 보호·감사 추가, 회귀 통과 | 배포 전이므로 실제 Preview의 기존 우회 위험이 해소됐다고 단정 불가 |
-| MAIN 아이디 | dry-run/원자 rename/rollback 명령·FK 보존 테스트 | 실제 PK1 verify-admin 유지. admin으로 아직 바꾸지 않음 |
+| MAIN 아이디 | dry-run/원자 rename/rollback 명령·FK 보존 테스트 | 실제 PK1 sample-main-admin 유지. admin으로 아직 바꾸지 않음 |
 | 초기 비밀 | 새 관리자/demo 분리·기존 비밀번호 보존 | 실제 기존 비밀번호 분리 여부/공유 이력은 소유자 확인 필요. 이번 회전 안 함 |
 | 공개 가입 | 승인 opt-in 준비 | 실제 auto 유지. 불특정 공개 이용자의 내부 쓰기 위험 남음 |
 | 식수 보고 | AI/수동/최종/실측·오차 결측 구분 | 실제 서비스에는 미배포. 실측 입력 책임·UI·감사 이력 미완성 |
@@ -24,7 +24,7 @@
 
 ## 별도 승인이 필요한 실제 작업
 
-1. **관리자 username 변경**: 현재9계정/활성 MAIN1/PK1/대상 이름 충돌 없음이 사전 조건이다. 실행 직전 재검사·최신 백업의 격리 복원·seed 보호 확보 후, 기존 PK1만 verify-admin→admin으로 변경. 비밀번호/이메일/권한 보존. 명령/롤백은 구현 보고서 참고. 이번에 실제 변경하지 않았다.
+1. **관리자 username 변경**: 현재9계정/활성 MAIN1/PK1/대상 이름 충돌 없음이 사전 조건이다. 실행 직전 재검사·최신 백업의 격리 복원·seed 보호 확보 후, 기존 PK1만 sample-main-admin→admin으로 변경. 비밀번호/이메일/권한 보존. 명령/롤백은 구현 보고서 참고. 이번에 실제 변경하지 않았다.
 2. **기존 비밀번호 변경**: username 변경과 다르다. 현재 암호를 모르거나 시범 계정과 같은 초기 비밀이 공유됐다면 소유권 확인 후 별도로 승인받아 처리한다. 고정 비밀번호 설정/추측 로그인 금지.
 3. **공개 가입 정책 전환**: 실제 영양사 확인·승인 책임자/체험 정책 합의 후 opt-in. 기존 가입자 일괄 정지/권한 회수는 하지 않는다.
 4. **Preview 배포**: 새 admin secret 파일 준비, Compose 검증·기존 SMTP/env 보존, 최신 백업·복구 확인, UI Preview web/proxy 등 필요한 서비스만 명시 대상으로 작업. 지금 이 배포는 수행하지 않았다. 운영 8000/8007/8010은 대상 아님.

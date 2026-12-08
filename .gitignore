@@ -79,3 +79,25 @@ model/
 *.sqlite3
 .env.*
 !.env.example
+
+# Raw operational verification captures may contain account names or private data.
+/verification/**/*.json
+/verification/**/*.log
+/verification/**/*.png
+/verification/**/*.jpg
+/verification/**/*.pdf
+/verification/**/*.xlsx
+/verification/**/*.xls
+/verification/**/*.txt
+/verification/**/*.html
+/verification/**/*.csv
+/verification/**/*.hwpx
+!/verification/release-20261208/results.json
+
+# Existing live-screen captures retained locally pending privacy review.
+/docs/presentation/screenshots/
+/docs/presentation/demo_artifacts/*.png
+/docs/presentation/demo_artifacts/*.pdf
+/docs/presentation/demo_artifacts/*.xlsx
+/docs/ui-redesign/screenshots/
+/docs/ui-redesign/preview-screenshots/

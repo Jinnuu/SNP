@@ -16,7 +16,7 @@ from accounts.models import User,AccessAudit
 from accounts.rbac import account_can_login,approval_mode
 from accounts import recovery
 rows=list(User.objects.order_by('pk').values('pk','is_active','account_state'))
-print(json.dumps({'accounts':rows,'mode':approval_mode(),'deliveryMode':recovery.delivery_mode(),'targetEligible':[account_can_login(u) for u in User.objects.filter(username__in=['wlsdngur12','swwlsdngur12'])],'targetApprovalEvents':AccessAudit.objects.filter(action='account.approved_or_restored',target__username__in=['wlsdngur12','swwlsdngur12']).count(),'approvalAuditExists':AccessAudit.objects.filter(reason='operator_confirmed_preview_signup').exists()}))'''
+print(json.dumps({'accounts':rows,'mode':approval_mode(),'deliveryMode':recovery.delivery_mode(),'targetEligible':[account_can_login(u) for u in User.objects.filter(username__in=['sample-user-a','sample-user-b'])],'targetApprovalEvents':AccessAudit.objects.filter(action='account.approved_or_restored',target__username__in=['sample-user-a','sample-user-b']).count(),'approvalAuditExists':AccessAudit.objects.filter(reason='operator_confirmed_preview_signup').exists()}))'''
 # Delivery mode is read from settings, avoiding any SMTP operation.
 code=code.replace('recovery.delivery_mode()',"__import__('django.conf',fromlist=['settings']).settings.ACCOUNT_RECOVERY_DELIVERY_MODE")
 result=json.loads(subprocess.check_output(compose+['exec','-T','web','python','-B','-c',code]))
