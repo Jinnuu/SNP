@@ -1,3 +1,5 @@
+> 이 문서는 2026년 11월 초기 3모드 실험 기록입니다. 현재 UI는 Civic으로 고정되어 있으며 사용자 모드 전환은 제공하지 않습니다. 최신 상태는 [프로젝트 README](../../README.md)를 참고하세요.
+
 # SNP 실험 UI 브랜치
 
 작업 브랜치: `feature/ui-redesign-three-modes`. 기준 `origin/sprint-final` = `133b950221bd9cc1effaa51539abf7f88bb095c1`.

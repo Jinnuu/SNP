@@ -326,14 +326,18 @@ class RequirementWorkflows(TestCase):
         response=self.client.get(reverse('procurement:workflow_inspections'))
         text=response.content.decode();self.assertLess(text.index('가업체'),text.index('하업체'))
 
-    def test_expired_receipt_blocks_planning_until_disposal(self):
+    def test_expired_receipt_does_not_prevent_fresh_procurement(self):
         now=timezone.now()
         today=timezone.localdate(now)
         self.plan.target_date=today+timedelta(days=(4-today.weekday())%7)
         self.plan.save(update_fields=['target_date'])
         record_inventory(self.ing.pk,'입고',3,self.operator,uuid.uuid4(),now-timedelta(days=3),expiration=now.date()-timedelta(days=1))
         save_headcount(self.plan.pk,350,350)
-        with self.assertRaises(ValidationError):create_plan(self.plan.target_date,self.plan.target_date,self.operator,uuid.uuid4())
+        plan=create_plan(self.plan.target_date,self.plan.target_date,self.operator,uuid.uuid4())
+        self.assertTrue(plan.lines.exists())
+        self.assertEqual(current_stock(self.ing),3)
+        from inventory.models import StockLot
+        self.assertEqual(StockLot.objects.get(incoming_log__ingredient=self.ing).remaining_quantity,3)
 
     def test_daily_edit_preserves_plan_identity_and_forecast(self):
         from forecasting.models import MealForecast

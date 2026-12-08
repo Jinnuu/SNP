@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-08",
+  "purpose": "main publication regression",
+  "source_head_before_final_commit": "305152b71020b05642188acf2d535638f1abfdda",
+  "sqlite": {
+    "total": 580,
+    "passed": 569,
+    "skipped": 11,
+    "failed": 0,
+    "status": "executed"
+  },
+  "javascript": {
+    "total": 16,
+    "passed": 16,
+    "failed": 0
+  },
+  "typescript": "passed",
+  "mariadb": {
+    "status": "executed",
+    "total": 580,
+    "passed": 577,
+    "skipped": 3,
+    "failed": 0
+  },
+  "deployed": false,
+  "secrets_and_db_dumps_included": false,
+  "django_check": "passed",
+  "migration_drift": "no changes detected",
+  "runtime_image_source_match": true,
+  "AI_models_and_input_files_unchanged": true,
+  "notes": [
+    "Initial MariaDB migration check reported absent throwaway base database; created the isolated base database and reran without warning.",
+    "No public browser test or deployment performed on 2026-12-08."
+  ]
+}

@@ -147,8 +147,6 @@ def build_preview(start, end, days=None):
                 if not spec.order_unit.strip():
                     raise ValidationError('발주 단위가 없습니다.')
                 from inventory.models import StockLot
-                if StockLot.objects.filter(incoming_log__ingredient=ing, incoming_log__expiration_date__lt=timezone.localdate(), remaining_quantity__gt=0).exists():
-                    raise ValidationError('사용일 이전 만료 lot가 있습니다. 폐기·재고 상태를 먼저 확인하세요.')
                 before=balances.setdefault(ing_id,current_stock(ing))
                 if before<0:
                     raise ValidationError('음수 재고를 확인하고 조정하세요.')
@@ -156,10 +154,10 @@ def build_preview(start, end, days=None):
                 if ing_id not in expiry_reserved:
                     # Conservative period-wide reservation, once only. Future
                     # expiring stock is not used as credit for fresh purchases.
-                    expiring=StockLot.objects.filter(incoming_log__ingredient=ing,remaining_quantity__gt=0,incoming_log__expiration_date__gte=timezone.localdate(),incoming_log__expiration_date__lt=horizon).aggregate(q=Sum('remaining_quantity'))['q'] or Decimal('0')
+                    expiring=StockLot.objects.filter(incoming_log__ingredient=ing,remaining_quantity__gt=0,incoming_log__expiration_date__lt=max(timezone.localdate(),horizon)).aggregate(q=Sum('remaining_quantity'))['q'] or Decimal('0')
                     usable_before=max(Decimal('0'),before-expiring)
                     if expiring:
-                        note=f'{ing.name}: 조회기간 말({horizon}) 이전 만료 예정 {expiring} {ing.unit}를 발주 가용재고에서 보수적으로 제외했습니다. 실제 재고/lot는 변경하지 않습니다.'
+                        note=f'{ing.name}: 현재 또는 조회기간 말({horizon}) 이전 만료 재고 {expiring} {ing.unit}를 발주 계산에서 제외했습니다. 사용할 수 있는 재고만 반영해 부족분을 주문합니다. 실제 재고·유통기한은 변경하지 않습니다.'
                         warnings.append(note)
                         for detail in details:
                             if detail.get('ingredient_id')==ing.pk:detail['notes']=note

@@ -69,3 +69,13 @@ db.sqlite3
 # User-shared fixtures and business document examples (local only).
 temp/
 model/
+
+# Local account fixtures and inspection dumps; never publish credentials/hashes.
+/sprint7_data*.json
+/dietplan_dump.txt
+/menu_dump.txt
+/query_test.txt
+*.sql
+*.sqlite3
+.env.*
+!.env.example
