@@ -61,3 +61,14 @@
 - `feat/ui-system-redesign`
 - `sprint4-for-merge`
 - `temp/sprint6-docker`
+
+## 후속 feat 브랜치 정리
+
+사용자가 스프린트별 feat 작업 브랜치의 추가 정리를 요청했다. 아래 4개는 2026년 4~6월 작업이며, main에 직접 포함되지 않은 커밋이 각각 1/1/1/4개 있다. 동등 기능의 완전 반영을 새로 검증했다고 주장하지 않는다. 원격 목록 정리를 위해 삭제하고, 각 tip이 기존 검증된 전체 bundle에 동일하게 포함됨을 확인했다. 별도 로컬 `refs/archive/20261208/feat/...`에도 끝점을 보존했다. 미반영 변경이 필요하면 백업에서 복원할 수 있다.
+
+- `feat/Myoung/recipe-file`: `fddcee21fc1a`
+- `feat/sprint7-ux-inventory-flow`: `2bd8d0e46836`
+- `feat/sprint7-xlsxupload`: `f5de5a3f7282`
+- `feat/ui-system-redesign`: `f924836e4fac`
+
+앞의 미병합 보존 목록은 최초 조사 시점의 기록이다. 후속 정리 후에는 `sprint4-for-merge`, `temp/sprint6-docker`와 Sprint 기준·develop·main만 원격에 남긴다. 이 작업도 과거 민감정보의 이력 삭제를 수행하지 않는다.
